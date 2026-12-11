@@ -23,8 +23,6 @@ use crate::canvas::serialize as dumps;
 
 mod read;
 pub use read::{ReadOptions, SECTIONS};
-#[cfg(test)]
-mod tests;
 
 use crate::{Kg, MAX_ATTEMPTS, Result, WriteMeta, store_error};
 

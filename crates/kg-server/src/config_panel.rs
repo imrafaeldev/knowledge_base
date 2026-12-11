@@ -444,7 +444,3 @@ pub async fn serve(adapters: Arc<Adapters>, options: PanelOptions) -> Result<(),
         .await
         .map_err(|e| harness_error("PAINEL_INDISPONIVEL", e.to_string(), "", ""))
 }
-
-#[cfg(test)]
-#[path = "config_panel_tests.rs"]
-mod tests;

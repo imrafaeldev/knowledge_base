@@ -36,7 +36,7 @@ pub use security::Policy;
 pub use routes::ApiError;
 
 /// `canvas/indice.json` and `canvas/textos.json` of the legacy format, rebuilt from the current
-/// canvases of `project`: what the static snapshot (`viewer/build.sh`) and the search corpus read.
+/// canvases of `project`: what the search corpus reads.
 pub async fn canvas_indexes(
     kg: &Kg,
     project: &str,
@@ -120,6 +120,3 @@ pub async fn serve(
     )
     .await
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,4 +1,0 @@
-{"versao": 1, "titulo": "Edge cases", "nos": ["servico:enginex-wallet"],
- "documentacao": {"versao": 1, "papel": "pagina", "indice": "deep-indice", "pagina": "n3", "nivel": 3},
- "secoes": [{"id": "bordas", "titulo": "Edge cases", "blocos": [{"id": "t3", "tipo": "markdown", "texto": "Conteúdo do nível 3."}]},
-            {"id": "extra", "titulo": "Mais", "blocos": [{"id": "x3", "tipo": "markdown", "texto": "Complemento."}]}]}

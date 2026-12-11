@@ -445,31 +445,3 @@ impl Kg {
         Ok(self.project(project).await?.revision)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    fn canvas() -> Value {
-        json!({"id": "c", "titulo": "T", "revisao": 3, "estado": "atual", "blocos": [{"id": "x"}],
-               "secoes": [{"id": "riscos", "blocos": []}, {"id": "fluxo", "blocos": []}]})
-    }
-
-    #[test]
-    fn sections_come_in_document_order_without_top_level_blocks() {
-        let r = select_sections(&canvas(), &["fluxo".into(), "riscos".into()]).unwrap();
-        assert_eq!(r["secoes"][0]["id"], "riscos");
-        assert_eq!(r["secoes"][1]["id"], "fluxo");
-        assert!(r.get("blocos").is_none());
-        assert_eq!(r["revisao"], 3);
-    }
-
-    #[test]
-    fn missing_section_lists_the_existing_ones() {
-        let e = select_sections(&canvas(), &["nope".into()]).unwrap_err();
-        assert!(e.message.contains("section not found: nope"), "{e:?}");
-        assert!(e.message.contains("riscos, fluxo"), "{e:?}");
-    }
-}

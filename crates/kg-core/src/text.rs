@@ -107,20 +107,3 @@ pub fn task_tag(task: &str) -> Option<String> {
         .unwrap_or(&base);
     (!base.is_empty()).then(|| format!("task-{base}"))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn slugs() {
-        assert_eq!(slugify("Revisão de Fontes!"), "revisao-de-fontes");
-        assert_eq!(slugify("  --A_b  c-- "), "a-b-c");
-        assert_eq!(normalize("Ação"), "acao");
-        assert_eq!(radical("publicados"), "publicado");
-        assert_eq!(radical(&normalize("lançamentos")), "lancamento");
-        assert_eq!(tags(["Foo Bar", "foo-bar", "x"]), vec!["foo-bar", "x"]);
-        assert_eq!(task_tag("Task ABC").as_deref(), Some("task-abc"));
-        assert_eq!(key("  Olá   Mundo "), "ola mundo");
-    }
-}

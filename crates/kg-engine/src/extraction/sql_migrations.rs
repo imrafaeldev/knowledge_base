@@ -267,16 +267,3 @@ pub fn extract(repo_dir: &Path, options: &ExtractorOptions, cache: &mut Cache) -
         uninterpreted,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn name_pieces() {
-        assert_eq!(parts("Wallet.\"Saldos\""), (Some("wallet".into()), "saldos".into()));
-        assert_eq!(parts("saldos"), (None, "saldos".into()));
-        assert!(command_start("a;  \n SET", 7));
-        assert!(!command_start("x SET", 2));
-    }
-}

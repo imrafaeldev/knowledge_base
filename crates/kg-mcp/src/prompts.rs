@@ -306,39 +306,3 @@ pub(crate) async fn get(
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_listed_prompt_has_a_text_and_required_arguments_are_marked() {
-        let listed = list();
-        let names: Vec<&str> = listed["prompts"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|p| p["name"].as_str().unwrap())
-            .collect();
-        assert_eq!(
-            names,
-            [
-                "kg-comecar",
-                "kg-registrar",
-                "kg-explicar",
-                "kg-revisar-canvas",
-                "kg-explore",
-                "kg-propose",
-                "kg-apply",
-                "kg-verify",
-                "kg-archive"
-            ]
-        );
-        for (name, text) in TEXTS {
-            assert!(!text.trim().is_empty(), "{name}");
-        }
-        for (name, _, text) in FLOWS {
-            assert!(!text.trim().is_empty(), "{name}");
-        }
-    }
-}

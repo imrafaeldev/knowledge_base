@@ -14,7 +14,3 @@ serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
-
-[dev-dependencies]
-kg-store = { workspace = true, features = ["turso"] }
-tempfile.workspace = true

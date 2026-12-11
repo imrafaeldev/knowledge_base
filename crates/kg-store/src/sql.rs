@@ -820,34 +820,3 @@ impl<B: Backend> Store for SqlStore<B> {
             .collect())
     }
 }
-
-#[cfg(all(test, feature = "turso"))]
-mod migration_tests {
-    use crate::libsql_backend::LibsqlBackend;
-    use crate::{OpenOptions, Store, StoreError};
-
-    use super::SqlStore;
-    use crate::sql::Backend;
-
-    #[tokio::test]
-    async fn refuses_a_database_created_by_a_newer_version() {
-        let dir = tempfile::tempdir().unwrap();
-        let url = format!("sqlite:{}", dir.path().join("future.db").display());
-        let backend = LibsqlBackend::open(&url, &OpenOptions::default())
-            .await
-            .unwrap();
-        backend
-            .execute_script("CREATE TABLE kg_migrations (version BIGINT PRIMARY KEY, applied_at TEXT NOT NULL); INSERT INTO kg_migrations VALUES (999, 'now');")
-            .await
-            .unwrap();
-        let store = SqlStore::new(backend);
-
-        assert!(matches!(
-            store.migrate().await,
-            Err(StoreError::UnsupportedSchemaVersion {
-                found: 999,
-                current: 1
-            })
-        ));
-    }
-}

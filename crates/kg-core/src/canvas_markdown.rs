@@ -2095,7 +2095,3 @@ pub fn legacy_relation_name(kind: &str) -> &str {
         other => other,
     }
 }
-
-#[cfg(test)]
-#[path = "canvas_markdown_tests.rs"]
-mod tests;

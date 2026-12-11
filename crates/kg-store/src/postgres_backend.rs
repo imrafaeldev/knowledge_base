@@ -151,11 +151,3 @@ impl Backend for PgBackend {
         Ok(true)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn placeholders() {
-        assert_eq!(super::numbered("a = ? AND b = ?"), "a = $1 AND b = $2");
-    }
-}

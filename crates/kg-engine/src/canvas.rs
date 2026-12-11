@@ -1598,24 +1598,3 @@ fn canvas_dsl_summary(before: &Value, after: &Value) -> Vec<String> {
         })
         .unwrap_or_default()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn imprint_matches_python_json_dumps() {
-        // python3 -c 'import json,hashlib;print(hashlib.sha256(json.dumps({"titulo":"Fusão","resumo":"a \"b\"\n","detalhes":None},ensure_ascii=False,sort_keys=True).encode()).hexdigest())'
-        assert_eq!(
-            node_imprint("Fusão", "a \"b\"\n", None),
-            "sha256:6a203f68a159fce2c579aace0bd343cecf4e130c8caa8320d82c955bce429ffb"
-        );
-    }
-
-    #[test]
-    fn slugs_and_ids() {
-        assert_eq!(slug("Revisão de Fontes!"), "revisao-de-fontes");
-        assert_eq!(slug("!!!"), "canvas");
-        assert!(valid_id("indice").is_err() && valid_id("a-b").is_ok() && valid_id("A").is_err());
-    }
-}

@@ -409,7 +409,7 @@ pub fn extract(repo_dir: &Path, options: &ExtractorOptions, cache: &mut Cache) -
         };
         let m = scanned.mask.as_str();
         let mut stack: Vec<String> = Vec::new();
-        let mut usage = |start: usize,
+        let usage = |start: usize,
                          end: usize,
                          role: &str,
                          origin: &str,

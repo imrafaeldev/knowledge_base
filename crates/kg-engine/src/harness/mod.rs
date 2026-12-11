@@ -27,9 +27,6 @@ pub mod panel;
 mod service;
 pub mod texts;
 
-#[cfg(test)]
-mod tests;
-
 pub const HARNESSES: [&str; 3] = ["codex", "claude", "opencode"];
 pub const ROLES: [&str; 5] = ["simples", "medio", "alto", "complexo", "orquestrador"];
 

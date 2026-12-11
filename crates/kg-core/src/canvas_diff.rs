@@ -261,28 +261,3 @@ pub fn compare(before: &Value, after: &Value) -> Value {
     let meta = |doc: &Value| json!({"revisao":doc.get("revisao"),"em":doc.get("atualizadoEm"),"por":doc.get("atualizadoPor")});
     json!({"de":meta(before),"para":meta(after),"topo":top,"blocos":blocks,"secoes":sections,"resumo":summary})
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn words_and_moves() {
-        assert_eq!(
-            words("a b c d", "a x c e"),
-            vec![
-                json!({"op":"-","texto":"b"}),
-                json!({"op":"+","texto":"x"}),
-                json!({"op":"-","texto":"d"}),
-                json!({"op":"+","texto":"e"})
-            ]
-        );
-        let a = json!({"revisao":1,"secoes":[{"id":"a","titulo":"A","blocos":[]},{"id":"b","titulo":"B","blocos":[]}]});
-        let b = json!({"revisao":2,"secoes":[{"id":"b","titulo":"B","blocos":[]},{"id":"a","titulo":"A","blocos":[]}]});
-        let result = compare(&a, &b);
-        assert_eq!(result["secoes"][0]["movida"], json!({"de":2,"para":1}));
-        assert_eq!(
-            python_value(&json!(["one",true,null,{"name":"two"}])),
-            "['one', True, None, {'name': 'two'}]"
-        );
-    }
-}

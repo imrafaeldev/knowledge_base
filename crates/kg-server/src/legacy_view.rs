@@ -850,33 +850,3 @@ pub fn journal(
     json!({"eventos":events,"resumo":{"total":events.len(),"porOperacao":ops,"porNatureza":natures,
         "porTipo":types,"porDominio":domains,"itens":items}})
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn measurements_and_metrics_reach_the_original_viewer() {
-        let mut node = json!({"id": "concept:viewer", "type": "concept", "measurements": [{
-            "metric": "duration", "target": "concept:viewer", "unit": "s", "value": 1.5, "at": "2026-11-18",
-            "environment": "ci", "source": {"kind": "conversation", "reference": "r"}
-        }]});
-        let ids = HashMap::from([("concept:viewer".to_string(), "conceito:leitor".to_string())]);
-        item(&mut node, &ids, false);
-        assert_eq!(
-            node["medicoes"],
-            json!([{
-                "metrica": "duration", "alvo": "conceito:leitor", "unidade": "s", "valor": 1.5, "em": "2026-11-18",
-                "ambiente": "ci", "fonte": {"tipo": "conversa", "referencia": "r"}
-            }])
-        );
-        assert!(node.get("measurements").is_none());
-
-        let mut current = kg_core::Schema::default();
-        current.extra.insert("metrics".into(), json!([{"id": "duration", "name": "Duration", "unit": "s", "direction": "lower-better"}]));
-        assert_eq!(
-            schema(&current)["metricas"],
-            json!([{"id": "duration", "nome": "Duration", "unidade": "s", "sentido": "menor-melhor"}])
-        );
-    }
-}

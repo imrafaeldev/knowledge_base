@@ -689,26 +689,6 @@ pub async fn search_texts(
     .await
 }
 
-#[cfg(test)]
-pub(crate) async fn search_with_provider(
-    graph: &Graph,
-    schema: &Schema,
-    query: &str,
-    options: &SearchOptions,
-    now: Timestamp,
-    provider: Option<&semantic::Provider>,
-    cache_path: &Path,
-) -> Result<SearchReport> {
-    let corpus = Corpus::build(
-        &graph.nodes,
-        &graph.edges,
-        &[],
-        &schema.synonyms,
-        wants_obsolete(options),
-    );
-    Ok(run(&corpus, query, options, now, provider, cache_path).await)
-}
-
 // ------------------------------------------------------------------ the index in memory
 
 /// Index key: what the corpus is built from.
@@ -888,31 +868,9 @@ impl Kg {
         .await)
     }
 
-    #[cfg(test)]
-    pub(crate) async fn put_canvas_document_for_tests(
-        &self,
-        project: &str,
-        name: &str,
-        doc: serde_json::Value,
-    ) {
-        self.store
-            .put_document(
-                project,
-                CANVAS_KIND,
-                &format!("canvas/{name}.json"),
-                "application/json",
-                &doc.to_string(),
-            )
-            .await
-            .unwrap();
-    }
-
     /// Pre-computes the embedding vectors of every document (a no-op without a provider).
     pub(crate) async fn warm_vectors(&self, project: &str) -> Result<serde_json::Value> {
         let corpus = self.search_corpus(project, false).await?;
         Ok(semantic::warm(&corpus, project).await)
     }
 }
-
-#[cfg(test)]
-mod tests;

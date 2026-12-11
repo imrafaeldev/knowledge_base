@@ -19,8 +19,3 @@ tokio.workspace = true
 tower = { version = "0.5", features = ["util"] }
 tower-http.workspace = true
 tracing.workspace = true
-
-[dev-dependencies]
-kg-store = { workspace = true, features = ["turso"] }
-tempfile.workspace = true
-http-body-util = "0.1"

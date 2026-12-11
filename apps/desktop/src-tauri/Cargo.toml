@@ -1,4 +1,0 @@
-[package]
-name = "kg-desktop"
-version.workspace = true
-edition.workspace = true

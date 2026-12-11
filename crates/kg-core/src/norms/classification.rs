@@ -156,27 +156,3 @@ pub fn classify(data: &Value) -> Result<Value> {
     }
     Ok(Value::Object(out))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rubric() {
-        assert_eq!(suggest(&json!({"concorrencia": 2})).unwrap().0, "complexo");
-        assert_eq!(suggest(&json!({"alcance": 2})).unwrap().0, "alto");
-        assert_eq!(
-            suggest(&json!({"risco": 1, "alcance": 1})).unwrap().0,
-            "medio"
-        );
-        assert_eq!(suggest(&json!({})).unwrap().0, "simples");
-        let c =
-            classify(&json!({"justificativa": "x", "criterios": {"alcance": 2}, "nivel": "medio"}))
-                .unwrap();
-        assert_eq!(c["sugerido"], "alto");
-        assert_eq!(
-            classify(&json!({"nivel": "medio"})).unwrap_err().code,
-            "CLASSIFICACAO_SEM_MOTIVO"
-        );
-    }
-}

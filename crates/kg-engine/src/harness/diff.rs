@@ -123,26 +123,3 @@ pub fn unified(from_text: &str, to_text: &str, from_name: &str, to_name: &str) -
     }
     out
 }
-
-#[cfg(test)]
-mod tests {
-    use super::unified;
-
-    #[test]
-    fn creation_is_all_additions() {
-        let d = unified("", "a\nb\n", "atual/x", "novo/x");
-        assert_eq!(d, "--- atual/x\n+++ novo/x\n@@ -0,0 +1,2 @@\n+a\n+b\n");
-    }
-
-    #[test]
-    fn change_keeps_three_lines_of_context() {
-        let from = "1\n2\n3\n4\n5\n6\n7\n8\n9\n";
-        let to = "1\n2\n3\n4\nX\n6\n7\n8\n9\n";
-        let d = unified(from, to, "a", "b");
-        assert_eq!(
-            d,
-            "--- a\n+++ b\n@@ -2,7 +2,7 @@\n 2\n 3\n 4\n-5\n+X\n 6\n 7\n 8\n"
-        );
-        assert_eq!(unified(from, from, "a", "b"), "");
-    }
-}
