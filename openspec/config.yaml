@@ -1,0 +1,45 @@
+schema: spec-driven
+
+context: |
+  KG: ferramenta local de grafo de conhecimento em Python, com visualizador offline.
+  Stack: Python 3 (sem dependências externas), CLI em scripts/kg.py com módulos em
+  scripts/kglib/, visualizador web estático em knowledge/viewer/.
+  Dados: versionados no repo em data/<projeto>/ (graph.json e schema.json; hoje só
+  data/enginex/). knowledge/schema.json é a semente para novos projetos.
+  Projeto ativo: $KG_PROJETO, senão nome da raiz das fontes ($KG_RAIZ ou cwd), senão
+  enginex. Não há fallback automático para outro projeto. KG_REPO troca a raiz do repo.
+  O visualizador só lê os dados; `kg servir` deve ser usado com --host 127.0.0.1.
+  Convenções do EngineX (semear, enginex-projects/) não valem para outros projetos.
+  Testes: python3 -m unittest discover -s tests -p 'test_kg*.py'
+  Idioma: português (código, commits e documentação).
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

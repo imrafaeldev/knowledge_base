@@ -1,0 +1,87 @@
+{
+  "versaoEsquema": 1,
+  "tiposNo": [
+    "servico",
+    "modulo",
+    "arquivo",
+    "conceito",
+    "regra-negocio",
+    "fluxo",
+    "endpoint",
+    "evento",
+    "tabela",
+    "decisao",
+    "pesquisa",
+    "runbook"
+  ],
+  "tiposRelacao": [
+    "depende-de",
+    "chama",
+    "publica",
+    "consome",
+    "persiste-em",
+    "implementa",
+    "aplica-regra",
+    "documentado-em",
+    "parte-de",
+    "expoe",
+    "decidido-por",
+    "substitui",
+    "relacionado-a"
+  ],
+  "ciclo": {
+    "intervalosDias": [7, 14, 30, 60, 120, 240],
+    "revisoesParaPromover": 2,
+    "rebaixamentoPorAlteracao": 2,
+    "historicoMaximo": 10,
+    "propagacao": {
+      "depende-de": "origem",
+      "implementa": "origem",
+      "aplica-regra": "origem",
+      "decidido-por": "origem",
+      "consome": "origem",
+      "chama": "origem"
+    },
+    "profundidadePropagacao": 1
+  },
+  "proximidadePadrao": 0.5,
+  "resumoMaximo": 280,
+  "dominios": [
+    {
+      "id": "carteira",
+      "nome": "Carteira e pagamentos",
+      "descricao": "Saldos, ledger, saques, depósitos, pagamentos e bônus creditados na carteira."
+    },
+    {
+      "id": "apostas-e-jogos",
+      "nome": "Apostas e jogos",
+      "descricao": "Apostas esportivas, cassino e mercados de predições."
+    },
+    {
+      "id": "jogadores-e-acesso",
+      "nome": "Jogadores e acesso",
+      "descricao": "Cadastro de jogadores, autenticação, sessões e identidade."
+    },
+    {
+      "id": "governanca-e-produtos",
+      "nome": "Governança e produtos",
+      "descricao": "Controle Global, compliance, control plane, operadores e habilitação de produtos."
+    },
+    {
+      "id": "plataforma",
+      "nome": "Plataforma e experiência",
+      "descricao": "Gateway, bibliotecas comuns, CMS, notificações, relatórios e frontends."
+    },
+    {
+      "id": "infraestrutura",
+      "nome": "Infraestrutura e ambiente",
+      "descricao": "Ambientes local e remoto, Docker, Kafka, bancos, build, deploy e runbooks."
+    },
+    {
+      "id": "conhecimento",
+      "nome": "Conhecimento e documentação",
+      "descricao": "Documentação técnica, forma de trabalhar, OpenSpec e o próprio grafo de conhecimento."
+    }
+  ],
+  "sinonimos": []
+}

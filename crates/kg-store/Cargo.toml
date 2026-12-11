@@ -1,0 +1,27 @@
+[package]
+name = "kg-store"
+description = "Storage for the knowledge graph: one Store trait over Turso/libSQL (remote, embedded replica, local SQLite file) and PostgreSQL."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["turso", "postgres"]
+# Turso (libsql:// remote and embedded replicas) and plain local SQLite files, through the libSQL driver.
+turso = ["dep:libsql"]
+postgres = ["dep:sqlx"]
+
+[dependencies]
+async-trait.workspace = true
+kg-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+libsql = { workspace = true, optional = true, features = ["core", "remote", "replication", "tls"] }
+sqlx = { workspace = true, optional = true, features = ["postgres", "runtime-tokio", "tls-rustls-ring", "json"] }
+
+[dev-dependencies]
+tempfile.workspace = true

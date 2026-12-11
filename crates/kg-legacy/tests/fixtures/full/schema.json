@@ -1,0 +1,111 @@
+{
+  "versaoEsquema": 1,
+  "tiposNo": [
+    "servico",
+    "modulo",
+    "arquivo",
+    "conceito",
+    "regra-negocio",
+    "fluxo",
+    "endpoint",
+    "evento",
+    "tabela",
+    "decisao",
+    "pesquisa",
+    "runbook",
+    "tipo-livre"
+  ],
+  "tiposRelacao": [
+    "depende-de",
+    "chama",
+    "publica",
+    "consome",
+    "persiste-em",
+    "implementa",
+    "aplica-regra",
+    "documentado-em",
+    "parte-de",
+    "expoe",
+    "decidido-por",
+    "substitui",
+    "relacionado-a",
+    "menciona"
+  ],
+  "ciclo": {
+    "intervalosDias": [
+      7,
+      14,
+      30,
+      60,
+      120,
+      240
+    ],
+    "revisoesParaPromover": 2,
+    "rebaixamentoPorAlteracao": 2,
+    "historicoMaximo": 10,
+    "propagacao": {
+      "depende-de": "origem",
+      "chama": "destino",
+      "consome": "ambos"
+    },
+    "profundidadePropagacao": 2
+  },
+  "proximidadePadrao": 0.5,
+  "resumoMaximo": 280,
+  "dominios": [
+    {
+      "id": "nucleo",
+      "nome": "Núcleo",
+      "descricao": "Domínio principal.",
+      "repos": [
+        "app"
+      ]
+    },
+    {
+      "id": "borda",
+      "nome": "Borda"
+    }
+  ],
+  "reposSemDominio": [
+    "legado"
+  ],
+  "sinonimos": [
+    [
+      "saque",
+      "retirada"
+    ],
+    [
+      "deposito",
+      "aporte"
+    ]
+  ],
+  "relacoes": {
+    "genericaMaxima": 0.4
+  },
+  "busca": {
+    "reforcoUso": 0.3
+  },
+  "extracao": {
+    "extratores": [
+      "rotas-go"
+    ],
+    "opcoes": {
+      "rotas-go": {
+        "path": "x",
+        "name": "y",
+        "type": "z",
+        "at": [
+          "state"
+        ]
+      }
+    }
+  },
+  "metricas": [
+    {
+      "id": "duracao",
+      "nome": "Duração",
+      "unidade": "s",
+      "sentido": "menor-melhor"
+    }
+  ]
+}

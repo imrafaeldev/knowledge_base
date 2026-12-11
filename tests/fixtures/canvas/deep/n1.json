@@ -1,0 +1,4 @@
+{"versao": 1, "titulo": "O que é a regra", "nos": ["servico:enginex-wallet"],
+ "documentacao": {"versao": 1, "papel": "pagina", "indice": "deep-indice", "pagina": "n1", "nivel": 1},
+ "secoes": [{"id": "conceito", "titulo": "O que é a regra", "blocos": [{"id": "t1", "tipo": "markdown", "texto": "Conteúdo do nível 1."}]},
+            {"id": "extra", "titulo": "Mais", "blocos": [{"id": "x1", "tipo": "markdown", "texto": "Complemento."}]}]}

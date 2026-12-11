@@ -1,0 +1,111 @@
+{
+  "versao": 1,
+  "titulo": "Catálogo visual do saque",
+  "descricao": "Os doze padrões visuais e um diagrama com roteiro, sobre o mesmo assunto.",
+  "nos": ["servico:enginex-wallet"],
+  "semantica": {"termos": [{"texto": "KYC", "papel": "conceito"}]},
+  "secoes": [
+    {"id": "estrutura", "titulo": "Estrutura", "blocos": [
+      {"id": "v-anatomia", "tipo": "visual", "padrao": "anatomia", "titulo": "O que compõe a carteira", "dados": {"partes": [
+        {"id": "wallet", "rotulo": "enginex-wallet"},
+        {"id": "api", "rotulo": "API de saque", "pai": "wallet", "procedencia": "verificado"},
+        {"id": "regras", "rotulo": "Regras de KYC", "pai": "wallet", "detalhes": "Consulta o estado do KYC."},
+        {"id": "ledger", "rotulo": "Ledger", "pai": "wallet", "procedencia": "inferido"},
+        {"id": "debito", "rotulo": "Débito", "pai": "ledger"}]}},
+      {"id": "v-explodida", "tipo": "visual", "padrao": "vista-explodida", "dados": {"camadas": [
+        {"id": "c-interface", "rotulo": "Interface", "partes": [{"id": "p-http", "rotulo": "HTTP"}, {"id": "p-grpc", "rotulo": "gRPC"}]},
+        {"id": "c-dominio", "rotulo": "Domínio", "partes": [{"id": "p-saque", "rotulo": "Saque"}]},
+        {"id": "c-infra", "rotulo": "Infraestrutura", "partes": [{"id": "p-pg", "rotulo": "Postgres"}, {"id": "p-kafka", "rotulo": "Kafka", "procedencia": "hipotetico"}]}]}}
+    ]},
+    {"id": "comportamento", "titulo": "Comportamento", "blocos": [
+      {"id": "v-estados", "tipo": "visual", "padrao": "maquina-estados", "dados": {
+        "estados": [{"id": "recebido", "rotulo": "Recebido", "inicial": true}, {"id": "validado", "rotulo": "Validado"},
+                    {"id": "recusado", "rotulo": "Recusado"}, {"id": "debitado", "rotulo": "Debitado"}],
+        "transicoes": [{"id": "t1", "de": "recebido", "para": "validado", "rotulo": "KYC aprovado", "procedencia": "verificado"},
+                       {"id": "t2", "de": "recebido", "para": "recusado", "rotulo": "KYC pendente", "condicao": "u.KYC != Aprovado"},
+                       {"id": "t3", "de": "validado", "para": "debitado", "rotulo": "débito"},
+                       {"id": "t4", "de": "recusado", "para": "recusado", "rotulo": "nova tentativa", "procedencia": "hipotetico"}]}},
+      {"id": "v-sequencia", "tipo": "visual", "padrao": "sequencia", "dados": {
+        "participantes": [{"id": "cliente", "rotulo": "Cliente"}, {"id": "svc", "rotulo": "Wallet"}, {"id": "kyc", "rotulo": "KYC"}],
+        "mensagens": [{"id": "m1", "de": "cliente", "para": "svc", "rotulo": "POST /withdraw", "natureza": "pedido"},
+                      {"id": "m2", "de": "svc", "para": "kyc", "rotulo": "consultar estado", "natureza": "pedido"},
+                      {"id": "m3", "de": "kyc", "para": "svc", "rotulo": "aprovado", "natureza": "resposta"},
+                      {"id": "m4", "de": "svc", "para": "cliente", "rotulo": "200 OK", "natureza": "resposta"},
+                      {"id": "m5", "de": "svc", "para": "svc", "rotulo": "wallet.debited", "natureza": "evento", "procedencia": "inferido"}]}},
+      {"id": "v-causa", "tipo": "visual", "padrao": "causa-efeito", "dados": {
+        "fatores": [{"id": "pendente", "rotulo": "KYC pendente", "natureza": "causa"}, {"id": "atraso", "rotulo": "Cadastro atrasado", "natureza": "causa"},
+                    {"id": "recusa", "rotulo": "Saque recusado", "natureza": "efeito"}, {"id": "chamado", "rotulo": "Chamado no suporte", "natureza": "efeito"}],
+        "ligacoes": [{"id": "l1", "de": "pendente", "para": "recusa", "rotulo": "bloqueia", "procedencia": "verificado"},
+                     {"id": "l2", "de": "atraso", "para": "pendente", "rotulo": "mantém"},
+                     {"id": "l3", "de": "recusa", "para": "chamado", "rotulo": "gera", "procedencia": "hipotetico"}]}},
+      {"id": "v-decisao", "tipo": "visual", "padrao": "arvore-decisao", "dados": {"raiz": "kyc-ok", "nos": [
+        {"id": "kyc-ok", "rotulo": "KYC aprovado?", "natureza": "decisao"},
+        {"id": "saldo-ok", "rotulo": "Saldo suficiente?", "natureza": "decisao"},
+        {"id": "recusar", "rotulo": "Recusar com 422", "natureza": "resultado"},
+        {"id": "debitar", "rotulo": "Debitar", "natureza": "resultado"},
+        {"id": "sem-saldo", "rotulo": "Recusar por saldo", "natureza": "resultado"}],
+        "ramos": [{"id": "r1", "de": "kyc-ok", "para": "saldo-ok", "rotulo": "sim"}, {"id": "r2", "de": "kyc-ok", "para": "recusar", "rotulo": "não"},
+                  {"id": "r3", "de": "saldo-ok", "para": "debitar", "rotulo": "sim"}, {"id": "r4", "de": "saldo-ok", "para": "sem-saldo", "rotulo": "não"}]}},
+      {"id": "v-fluxo", "tipo": "visual", "padrao": "fluxo-dados", "dados": {"etapas": [
+        {"id": "pedido", "rotulo": "Pedido HTTP", "natureza": "origem"}, {"id": "validar", "rotulo": "Validação", "natureza": "transformacao"},
+        {"id": "ledger-d", "rotulo": "Ledger", "natureza": "destino"}, {"id": "topico", "rotulo": "Tópico wallet", "natureza": "destino"}],
+        "fluxos": [{"id": "f1", "de": "pedido", "para": "validar", "rotulo": "usuário e valor"},
+                   {"id": "f2", "de": "validar", "para": "ledger-d", "rotulo": "lançamento de débito"},
+                   {"id": "f3", "de": "validar", "para": "topico", "rotulo": "evento wallet.debited", "procedencia": "inferido"}]}}
+    ]},
+    {"id": "comparacoes", "titulo": "Posições e mudanças", "blocos": [
+      {"id": "v-matriz", "tipo": "visual", "padrao": "matriz", "dados": {
+        "eixos": {"x": {"rotulo": "Acoplamento", "baixo": "baixo", "alto": "alto"}, "y": {"rotulo": "Regra de negócio", "baixo": "pouca", "alto": "muita"}},
+        "itens": [{"id": "mx-wallet", "rotulo": "Wallet", "x": 0.7, "y": 0.9, "procedencia": "inferido"},
+                  {"id": "mx-gw", "rotulo": "Gateway", "x": 0.3, "y": 0.1}, {"id": "mx-kyc", "rotulo": "KYC", "x": 0.2, "y": 0.6},
+                  {"id": "mx-bonus", "rotulo": "Bônus", "x": 0.72, "y": 0.88, "procedencia": "hipotetico"}]}},
+      {"id": "v-espectro", "tipo": "visual", "padrao": "espectro", "dados": {"eixo": {"rotulo": "Rigidez da validação", "baixo": "flexível", "alto": "rígida"},
+        "itens": [{"id": "e-bonus", "rotulo": "Bônus", "posicao": 0.2}, {"id": "e-saque", "rotulo": "Saque", "posicao": 0.95, "procedencia": "verificado"},
+                  {"id": "e-deposito", "rotulo": "Depósito", "posicao": 0.5, "procedencia": "inferido"}]}},
+      {"id": "v-antes", "tipo": "visual", "padrao": "antes-depois", "dados": {
+        "antes": {"id": "antes", "rotulo": "Antes", "itens": [{"id": "a1", "rotulo": "Validação no gateway"}, {"id": "a2", "rotulo": "Débito sem checar KYC"}]},
+        "depois": {"id": "depois", "rotulo": "Depois", "itens": [{"id": "d1", "rotulo": "Validação no serviço"}, {"id": "d2", "rotulo": "Débito só com KYC aprovado"}]},
+        "mudancas": [{"id": "mud1", "de": "a1", "para": "d1", "rotulo": "regra desceu para o serviço"}, {"id": "mud2", "de": "a2", "para": "d2"}]}},
+      {"id": "v-tempo", "tipo": "visual", "padrao": "linha-tempo", "dados": {"eventos": [
+        {"id": "ev1", "rotulo": "Regra criada", "quando": "2025 T1", "detalhes": "Saque passou a exigir KYC."},
+        {"id": "ev2", "rotulo": "Pendente bloqueia", "quando": "2025 T3", "procedencia": "verificado"},
+        {"id": "ev3", "rotulo": "Evento de débito", "quando": "2026 T1", "procedencia": "hipotetico"}]}},
+      {"id": "v-codigo", "tipo": "visual", "padrao": "codigo-anotado", "dados": {"linguagem": "go", "arquivo": "internal/withdraw/service.go",
+        "codigo": "func (s *Service) Validar(u User) error {\n\tif u.KYC != Aprovado {\n\t\treturn ErrKYCPendente\n\t}\n\treturn nil\n}",
+        "anotacoes": [{"id": "an1", "inicio": 2, "fim": 4, "texto": "Guarda: sem KYC aprovado, recusa.", "procedencia": "verificado"},
+                      {"id": "an2", "inicio": 5, "fim": 5, "texto": "Caminho feliz."}]}}
+    ]},
+    {"id": "narrativa", "titulo": "Narrativa", "blocos": [
+      {"id": "fluxo-saque", "tipo": "diagrama", "titulo": "Saque passo a passo", "direcao": "LR", "nos": [
+        {"id": "cli", "rotulo": "Cliente", "natureza": "ator"}, {"id": "api", "rotulo": "API de saque", "no": "endpoint:post-withdraw"},
+        {"id": "svc", "rotulo": "enginex-wallet", "no": "servico:enginex-wallet", "importancia": "primaria"},
+        {"id": "kyc", "rotulo": "Regra de KYC", "no": "regra-negocio:saque-exige-kyc"},
+        {"id": "led", "rotulo": "Ledger", "natureza": "dados"}, {"id": "erro", "rotulo": "Erro 422", "procedencia": "verificado"}],
+        "arestas": [{"de": "cli", "para": "api", "rotulo": "POST /withdraw"}, {"de": "api", "para": "svc", "rotulo": "pedido"},
+                    {"de": "svc", "para": "kyc", "rotulo": "consulta"}, {"id": "debito", "de": "svc", "para": "led", "rotulo": "débito"},
+                    {"de": "svc", "para": "erro", "rotulo": "KYC pendente", "procedencia": "hipotetico"}]},
+      {"id": "grupos", "tipo": "diagrama", "titulo": "Por domínio", "direcao": "TB", "distribuicao": "grupos", "nos": [
+        {"id": "g1", "rotulo": "Wallet", "grupo": "Carteira"}, {"id": "g2", "rotulo": "Ledger", "grupo": "Carteira"},
+        {"id": "g3", "rotulo": "KYC", "grupo": "Acesso"}, {"id": "g4", "rotulo": "Gateway", "grupo": "Plataforma"}],
+        "arestas": [{"de": "g4", "para": "g1"}, {"de": "g1", "para": "g3"}, {"de": "g1", "para": "g2"}]},
+      {"id": "recorte-v", "tipo": "grafo", "nos": ["servico:enginex-wallet"], "profundidade": 1, "relacoes": ["aplica-regra", "expoe", "persiste-em"]}
+    ]}
+  ],
+  "roteiro": {"cenas": [{"id": "saque", "titulo": "Um saque", "passos": [
+    {"id": "p1", "explicacao": "O cliente pede o saque.", "operacoes": [
+      {"op": "revelar", "alvo": {"bloco": "fluxo-saque", "no": "cli"}}, {"op": "revelar", "alvo": {"bloco": "fluxo-saque", "no": "api"}},
+      {"op": "transferir", "de": {"bloco": "fluxo-saque", "no": "cli"}, "para": {"bloco": "fluxo-saque", "no": "api"}, "rotulo": "POST /withdraw"}]},
+    {"id": "p2", "explicacao": "A API repassa ao serviço.", "operacoes": [
+      {"op": "revelar", "alvo": {"bloco": "fluxo-saque", "no": "svc"}}, {"op": "transformar", "alvo": {"bloco": "fluxo-saque", "no": "svc"}, "estado": "ativo"},
+      {"op": "transferir", "de": {"bloco": "fluxo-saque", "no": "api"}, "para": {"bloco": "fluxo-saque", "no": "svc"}}]},
+    {"id": "p3", "explicacao": "O serviço consulta o KYC.", "operacoes": [
+      {"op": "revelar", "alvo": {"bloco": "fluxo-saque", "no": "kyc"}}, {"op": "focar", "alvo": {"bloco": "fluxo-saque", "aresta": "svc->kyc"}},
+      {"op": "explicar", "texto": "A consulta é síncrona.", "procedencia": "inferido"},
+      {"op": "ramificar", "opcoes": [{"rotulo": "KYC aprovado", "passo": "p4"}, {"rotulo": "KYC pendente", "passo": "p5"}]}]},
+    {"id": "p4", "explicacao": "Aprovado: o ledger é debitado.", "operacoes": [
+      {"op": "revelar", "alvo": {"bloco": "fluxo-saque", "no": "led"}}, {"op": "transferir", "de": {"bloco": "fluxo-saque", "no": "svc"}, "para": {"bloco": "fluxo-saque", "no": "led"}, "rotulo": "débito"},
+      {"op": "transformar", "alvo": {"bloco": "fluxo-saque", "no": "svc"}, "estado": "sucesso"}]},
+    {"id": "p5", "explicacao": "Pendente: o saque é recusado.", "operacoes": [
+      {"op": "revelar", "alvo": {"bloco": "fluxo-saque", "no": "erro"}}, {"op": "transformar", "alvo": {"bloco": "fluxo-saque", "no": "svc"}, "estado": "erro"}]}
+  ]}]}
+}

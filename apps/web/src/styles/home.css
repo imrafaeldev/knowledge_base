@@ -1,0 +1,342 @@
+/* Telas Início (views/home/HomeView.tsx) e Projetos (views/home/ProjectsView.tsx). Só tokens de tema (themes.css). */
+
+/* ---- projetos */
+.cartoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.projeto {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+a.cartao.projeto-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  color: inherit;
+}
+a.projeto-cartao strong {
+  font-size: 1.1rem;
+}
+a.projeto-cartao code {
+  overflow-wrap: anywhere;
+}
+.indicadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.indicadores li {
+  padding: 1px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.indicadores li.alerta {
+  border-color: var(--st-suspeito);
+  color: var(--st-suspeito);
+}
+.trilhas {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.trilhas li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.trilhas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--azul-forte);
+}
+
+/* ---- início */
+.inicio .in-conteudo {
+  display: grid;
+  gap: 16px;
+}
+.in-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.in-kpis li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--sup-1);
+}
+.in-kpi-rot {
+  color: var(--texto-2);
+  font-size: 13px;
+}
+.in-kpi-num {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.in-delta {
+  color: var(--texto-3);
+  font-size: 12.5px;
+}
+.in-delta.in-up::before {
+  content: "▲ ";
+}
+.in-delta.in-down::before {
+  content: "▼ ";
+}
+
+.in-cartao {
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--sup-1);
+}
+.in-cartao h2 {
+  margin: 0 0 10px;
+  color: var(--texto);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.in-sub-h {
+  margin: 16px 0 8px;
+  color: var(--texto-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.in-duas {
+  display: grid;
+  gap: 16px;
+}
+.in-vazio {
+  margin: 0;
+  color: var(--texto-3);
+}
+/* série única: o título do cartão já a nomeia */
+.in-cartao .g-legenda {
+  display: none;
+}
+
+/* escritas por dia (inicio.css do viewer) */
+.in-figura {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.in-dias {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.in-base {
+  stroke: var(--borda-forte);
+  stroke-width: 1;
+}
+.in-marca {
+  fill: color-mix(in srgb, var(--azul) 62%, var(--sup-1));
+}
+.in-hoje .in-marca,
+.in-barra:hover .in-marca {
+  fill: var(--azul-forte);
+}
+.in-alvo {
+  fill: transparent;
+}
+.in-valor {
+  fill: var(--texto);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.in-cat {
+  fill: var(--texto-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.in-ranking {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.in-ranking li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30% auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.in-ranking li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.in-ranking a {
+  display: block;
+  padding: 6px 0;
+}
+.in-trilho {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--sup-3);
+  overflow: hidden;
+}
+.in-trilho i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--azul);
+}
+.in-n {
+  min-width: 3ch;
+  text-align: right;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.in-recentes {
+  display: grid;
+  gap: 14px;
+}
+.in-dia h3 {
+  margin: 0 0 6px;
+  color: var(--texto-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.in-dia ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.in-item {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 0 7px 12px;
+  border-left: 2px solid var(--borda-forte);
+}
+.in-item.in-node,
+.in-item.in-no {
+  border-left-color: var(--azul);
+}
+.in-item.in-canvas {
+  border-left-color: var(--violeta);
+}
+.in-item a,
+.in-removido {
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.in-item a {
+  color: var(--texto);
+  text-decoration: none;
+}
+.in-item a:hover,
+.in-item a:focus-visible {
+  color: var(--azul-forte);
+  text-decoration: underline;
+}
+.in-removido {
+  color: var(--texto-3);
+}
+.in-item small {
+  color: var(--texto-3);
+  overflow-wrap: anywhere;
+}
+.in-ver-todas {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--azul-forte);
+}
+
+@media (min-width: 768px) {
+  .in-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .in-duas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* os gráficos do canvas se desenham numa largura fixa: em tela larga ficam centralizados, sem esticar o texto */
+.inicio .in-cartao .g-svg {
+  display: block;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.inicio .in-cartao .g-dados {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+@media (max-width: 767px) {
+  .inicio .tela-cab-txt {
+    flex-basis: 100%;
+  }
+  .inicio .tela-acoes {
+    width: 100%;
+  }
+  .inicio .tela-acoes .botao {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
+
+/* celular: alvos de toque de 44 px nos links das listas */
+@media (max-width: 767px) {
+  .trilhas a {
+    min-height: 44px;
+  }
+  .in-ranking li {
+    min-height: 44px;
+  }
+  .in-ranking a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .in-item a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

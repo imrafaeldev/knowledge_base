@@ -1,0 +1,39 @@
+/* Gráficos estatísticos compartilhados pelo leitor de canvases e pelo inspector do grafo.
+ * As cores vêm sempre de tokens dos temas (--g-cor resolve no tema ativo); nenhum literal aqui. */
+.grafico { margin: 0; display: grid; gap: 8px; }
+.g-regiao { overflow-x: auto; max-width: 100%; }
+.g-svg { display: block; width: 100%; min-width: 360px; height: auto; font-family: var(--fonte-ui); }
+#painel .g-svg { min-width: 0; }
+.g-grade { stroke: var(--borda); stroke-width: 1; }
+.g-eixo-linha { stroke: var(--borda-forte); stroke-width: 1; }
+.g-eixo, .g-cat { fill: var(--texto-2); font-size: 14px; }
+.g-unidade { fill: var(--texto-3); font-size: 12px; font-weight: 600; }
+.g-barra, .g-fatia { fill: var(--g-cor); }
+.g-fatia { stroke: var(--sup-1); stroke-width: 2; }
+.g-linha { fill: none; stroke: var(--g-cor); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.g-area { fill: var(--g-cor); opacity: .16; }
+.g-marca, .g-ponto { fill: var(--g-cor); stroke: var(--sup-1); stroke-width: 2; }
+.g-linha.proc-inferido, .g-marca.proc-inferido { stroke-dasharray: 6 4; }
+.g-linha.proc-hipotetico, .g-marca.proc-hipotetico { stroke-dasharray: 2 4; }
+.g-ponto.proc-inferido { stroke-dasharray: 3 2; }
+.g-ponto.proc-hipotetico { stroke-dasharray: 1 2; }
+.g-legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--texto-2); }
+.g-legenda li { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.g-amostra { width: 10px; height: 10px; border-radius: 2px; background: var(--g-cor); flex: none; }
+.g-valor-legenda { color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.g-proc { color: var(--texto-3); font-size: 12px; }
+.g-dados { margin-top: 2px; font-size: 13px; }
+.g-dados > summary { cursor: pointer; color: var(--texto-2); padding: 2px 0; }
+.g-vazio { color: var(--texto-3); }
+.g-c1 { --g-cor: var(--acento, var(--azul-forte)); }
+.g-c2 { --g-cor: var(--foco, var(--cyan)); }
+.g-c3 { --g-cor: var(--papel-mecanismo, var(--violeta)); }
+.g-c4 { --g-cor: var(--st-vencido); }
+.g-c5 { --g-cor: var(--tipo-evento, var(--est-saida)); }
+.g-c6 { --g-cor: var(--perigo, var(--st-suspeito)); }
+.g-c7 { --g-cor: var(--tipo-tabela, var(--est-entrada)); }
+.g-c8 { --g-cor: var(--texto-3); }
+/* barras deitadas (celular): desenho na largura da tela, texto em tamanho real */
+.g-deitado { min-width: 0; }
+.g-valor { fill: var(--texto-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.compacto .g-svg { min-width: 0; }

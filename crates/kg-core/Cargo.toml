@@ -1,0 +1,19 @@
+[package]
+name = "kg-core"
+description = "Knowledge graph domain model: nodes, edges, sources, review lifecycle and validation (no I/O besides source hashing)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="grafite" data-tema-chave="kg-viewer:tema">
+<head>
+  <script>
+    // links antigos da raiz com estado do grafo (#sel=, #c=, #t=…) continuam abrindo o grafo
+    if (location.hash.length > 1) location.replace("index.html" + location.hash);
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Início — kg</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="temas.css">
+  <link rel="stylesheet" href="graficos.css">
+  <link rel="stylesheet" href="inicio.css">
+  <script src="temas.js"></script>
+</head>
+<body class="pagina-inicio" data-lista-projetos="1">
+  <a class="vh" href="#in-corpo">Ir para o conteúdo</a>
+  <header class="in-topo">
+    <div class="in-marca">
+      <span data-ico="logo"></span>
+      <div><strong>Grafo de conhecimento</strong><small><span id="in-projeto">projeto</span><a id="in-todos" href="/projetos/"> · todos os projetos</a></small></div>
+    </div>
+    <nav class="in-nav" aria-label="Seções">
+      <a href="./" aria-current="page"><span data-ico="mapa"></span><span>Início</span></a>
+      <a href="index.html"><span data-ico="rede"></span><span>Grafo</span></a>
+      <a href="busca.html"><span data-ico="lupa"></span><span>Buscar</span></a>
+      <a href="changes.html"><span data-ico="garfo"></span><span>Changes</span></a>
+      <a href="roadmap.html"><span data-ico="rota"></span><span>Roadmap</span></a>
+      <a href="tarefa.html"><span data-ico="confere"></span><span>Tarefas</span></a>
+    </nav>
+    <button id="in-tema" class="icone fantasma" type="button" aria-haspopup="dialog" aria-label="Escolher tema" title="Tema"><span data-ico="paleta"></span></button>
+  </header>
+  <main id="in-corpo" class="in-corpo">
+    <div class="in-cab">
+      <div>
+        <h1>Atividade recente</h1>
+        <p id="in-totais" class="in-sub">&nbsp;</p>
+      </div>
+      <a class="in-abrir" href="index.html"><span data-ico="rede"></span><span>Abrir o grafo</span></a>
+    </div>
+    <p id="in-status" role="status" aria-live="polite">Carregando a atividade…</p>
+    <div id="in-conteudo" class="in-conteudo" aria-busy="true">
+      <ul class="in-kpis in-esqueleto" aria-hidden="true"><li></li><li></li><li></li><li></li></ul>
+      <section class="in-cartao in-esqueleto" aria-hidden="true"><div class="in-bloco"></div></section>
+    </div>
+  </main>
+  <script src="tema.js"></script>
+  <script src="graficos.js"></script>
+  <script src="mudancas.js"></script>
+  <script src="inicio.js"></script>
+</body>
+</html>

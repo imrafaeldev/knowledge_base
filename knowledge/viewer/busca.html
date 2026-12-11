@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="grafite" data-tema-chave="kg-viewer:tema">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Busca — Grafo de conhecimento</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="temas.css">
+  <link rel="stylesheet" href="pagina-busca.css">
+  <script src="temas.js"></script>
+</head>
+<body class="pagina-busca">
+  <header class="pb-topo">
+    <a class="pb-marca" id="pb-voltar" href="index.html" title="Voltar ao grafo">
+      <span data-ico="logo" data-classe="logo"></span><span class="pb-marca-txt">Grafo</span>
+    </a>
+    <form id="pb-form" class="pb-form" role="search" autocomplete="off">
+      <span data-ico="lupa"></span>
+      <input id="pb-q" type="search" placeholder="Buscar nós e canvases…" aria-label="Buscar nós e canvases"
+             aria-describedby="pb-dica" enterkeyhint="search">
+      <kbd aria-hidden="true">/</kbd>
+      <span id="pb-dica" class="vh">A tecla barra foca a busca; as setas percorrem os resultados e Enter abre o escolhido.</span>
+    </form>
+    <button id="pb-tema" class="icone fantasma" type="button" aria-haspopup="dialog" aria-label="Escolher tema" title="Tema"><span data-ico="paleta"></span></button>
+  </header>
+  <main class="pb-corpo">
+    <aside class="pb-facetas" aria-label="Filtros dos resultados">
+      <button id="pb-btn-facetas" class="pb-btn-facetas" type="button" aria-expanded="false" aria-controls="pb-facetas-corpo">
+        <span data-ico="filtro"></span> Filtros <span id="pb-n-filtros" class="pb-n"></span>
+      </button>
+      <div id="pb-facetas-corpo" class="pb-facetas-corpo"></div>
+    </aside>
+    <section class="pb-centro" aria-labelledby="pb-total">
+      <p id="pb-total" class="pb-total" role="status" aria-live="polite">Carregando…</p>
+      <div id="pb-aviso" class="pb-aviso" hidden></div>
+      <ol id="pb-lista" class="pb-lista"></ol>
+      <button id="pb-mais" class="pb-mais" type="button" hidden>Mais resultados</button>
+    </section>
+    <aside id="pb-destaque" class="pb-destaque" aria-label="Destaque" hidden></aside>
+  </main>
+  <script src="tema.js"></script>
+  <script src="busca.js"></script>
+  <script src="pagina-busca.js"></script>
+</body>
+</html>

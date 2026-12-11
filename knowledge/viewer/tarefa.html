@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="grafite" data-tema-chave="kg-viewer:tema">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Tarefas — Grafo de conhecimento</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="temas.css">
+  <link rel="stylesheet" href="pagina-tarefa.css">
+  <script src="temas.js"></script>
+</head>
+<body class="pagina-tarefa">
+  <header class="pt-topo">
+    <a class="pt-marca" href="./" title="Voltar ao início">Grafo de conhecimento</a>
+    <span id="pt-projeto" class="pt-projeto">Tarefas</span>
+    <button id="pt-copiar" class="pt-copiar" type="button" hidden aria-label="Copiar Markdown da tarefa" title="Copiar Markdown"><span data-ico="copiar"></span><span class="rot">Markdown</span></button>
+    <button id="pt-tema" class="icone fantasma" type="button" aria-haspopup="dialog" aria-label="Escolher tema" title="Tema"><span data-ico="paleta"></span></button>
+  </header>
+  <main class="pt-corpo">
+    <p id="pt-status" role="status" aria-live="polite">Carregando tarefas…</p>
+    <div id="pt-conteudo"></div>
+  </main>
+  <script src="tema.js"></script>
+  <script src="pagina-tarefa.js"></script>
+</body>
+</html>

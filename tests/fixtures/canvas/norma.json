@@ -1,0 +1,9 @@
+{
+  "versao": 1,
+  "titulo": "Canvas de uma Change (referências normativas)",
+  "mudanca": {"id": "limite-saque", "revisao": 1, "hash": "sha256:exemplo"},
+  "blocos": [
+    {"id": "escopo", "tipo": "norma", "visao": "escopo", "itens": []},
+    {"id": "deltas", "tipo": "norma", "visao": "comparacao", "itens": ["delta:d1", "requisito:saque/limite#limite-diario"]}
+  ]
+}

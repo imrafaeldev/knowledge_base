@@ -1,0 +1,50 @@
+{
+  "versao": 1,
+  "titulo": "Saque com KYC, do conceito aos edge cases",
+  "descricao": "Coleção em três níveis sobre como o saque depende do KYC.",
+  "nos": ["servico:enginex-wallet", "regra-negocio:saque-exige-kyc"],
+  "blocos": [{"id": "intro", "tipo": "markdown", "texto": "Comece pelo N1 se o KYC for novidade; vá ao N3 para os edge cases."}],
+  "documentacao": {
+    "versao": 1, "papel": "indice", "estado": "rascunho",
+    "pedido": {"resumo": "Explicar por que um saque depende do KYC e onde a regra mora.", "publico": "pessoas novas no time de carteira",
+               "escopo": "serviço enginex-wallet", "perguntas": [{"id": "q-porque", "texto": "Por que o saque exige KYC?"},
+               {"id": "q-onde", "texto": "Onde a regra é aplicada?"}, {"id": "q-borda", "texto": "O que acontece com KYC pendente?"}]},
+    "etapas": [
+      {"id": "descoberta", "estado": "concluida", "resumo": "Pedido e público definidos."},
+      {"id": "pesquisa", "estado": "concluida", "resumo": "Código do serviço lido."},
+      {"id": "modelagem", "estado": "concluida"},
+      {"id": "narrativa", "estado": "concluida"},
+      {"id": "visual", "estado": "concluida"},
+      {"id": "composicao", "estado": "concluida"},
+      {"id": "revisao", "estado": "concluida", "lacunas": ["sem medição de latência"]}
+    ],
+    "fontes": [{"id": "f-servico", "fonte": "doc:docs/documentacao-tecnica-da-plataforma-enginex/index.md", "examinada": true},
+               {"id": "f-conversa", "fonte": "conversa:sessão de pareamento", "examinada": false}],
+    "alegacoes": [
+      {"id": "a-regra", "texto": "Todo saque passa pela validação do KYC.", "natureza": "observada", "fontes": ["f-servico"],
+       "nos": ["regra-negocio:saque-exige-kyc"], "destinos": [{"pagina": "n1", "secao": "conceito"}]},
+      {"id": "a-local", "texto": "A regra é aplicada no serviço, não no gateway.", "natureza": "observada", "nos": ["servico:enginex-wallet"],
+       "destinos": [{"pagina": "n2", "secao": "onde"}]},
+      {"id": "a-motivo", "texto": "A regra existe por exigência regulatória.", "natureza": "inferida", "base": ["a-regra"],
+       "justificativa": "Regra de compliance documentada.", "destinos": [{"pagina": "n1", "secao": "conceito"}]},
+      {"id": "a-latencia", "texto": "A consulta ao KYC acrescenta pouca latência.", "natureza": "hipotetica", "lacuna": "sem medição",
+       "destinos": [{"pagina": "n3", "secao": "bordas"}]}
+    ],
+    "conceitos": [{"id": "c-kyc", "rotulo": "KYC", "alegacoes": ["a-regra"], "destinos": [{"pagina": "n1"}]},
+                  {"id": "c-guarda", "rotulo": "Guarda de saque", "alegacoes": ["a-local"], "prerequisitos": ["c-kyc"], "destinos": [{"pagina": "n2"}]}],
+    "capitulos": [{"id": "cap-regra", "titulo": "A regra", "objetivo": "Entender a regra e onde ela mora."}],
+    "paginas": [
+      {"id": "n1", "canvas": "deep-n1", "capitulo": "cap-regra", "nivel": 1, "titulo": "O que é a regra", "objetivo": "Fundamentos."},
+      {"id": "n2", "canvas": "deep-n2", "capitulo": "cap-regra", "nivel": 2, "titulo": "Como a regra funciona"},
+      {"id": "n3", "canvas": "deep-n3", "capitulo": "cap-regra", "nivel": 3, "titulo": "Edge cases"}
+    ],
+    "ligacoes": [{"id": "l1", "de": {"pagina": "n1"}, "para": {"pagina": "n2"}, "tipo": "aprofundar"},
+                 {"id": "l2", "de": {"pagina": "n2"}, "para": {"pagina": "n3"}, "tipo": "aprofundar"},
+                 {"id": "l3", "de": {"pagina": "n3"}, "para": {"pagina": "n1"}, "tipo": "prerequisito"}],
+    "cobertura": [{"pergunta": "q-porque", "destinos": [{"pagina": "n1"}]}, {"pergunta": "q-onde", "destinos": [{"pagina": "n2"}]},
+                  {"pergunta": "q-borda", "destinos": [{"pagina": "n3"}], "lacuna": "falta o caso de KYC expirado"}],
+    "revisao": {"verificacoes": [{"tipo": "estrutural", "estado": "aprovada", "por": "codex"}, {"tipo": "tecnica", "estado": "aprovada"},
+                                 {"tipo": "editorial", "estado": "aprovada"}, {"tipo": "navegador", "estado": "aprovada", "resumo": "1440 e 360 px"}],
+                "achados": [{"id": "ach1", "severidade": "aviso", "motivo": "N3 curto", "estado": "aberto", "alvo": {"pagina": "n3"}}]}
+  }
+}

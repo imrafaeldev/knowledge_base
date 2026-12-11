@@ -1,0 +1,194 @@
+/* Tela Configuração dos harnesses (views/Config.tsx, views/config/*): do config.css do painel, com os tokens do app. */
+.pagina.pcf {
+  max-width: 980px;
+}
+.cf-meta {
+  margin: 4px 0 0;
+  color: var(--texto-3);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cf-sessao {
+  margin: 0 0 12px;
+}
+.cf-estado {
+  min-height: 1.5em;
+  margin: 0 0 12px;
+  color: var(--texto-2);
+}
+.cf-estado[data-tipo="erro"] {
+  color: var(--perigo);
+}
+.cf-estado[data-tipo="ok"] {
+  color: var(--ok);
+}
+.pcf .abas {
+  margin-top: 4px;
+}
+.cf-painel {
+  min-width: 0;
+}
+.pcf .cf-cartao {
+  margin-top: 16px;
+}
+.pcf .cf-cartao .cartao-cab h2 {
+  font-size: 17px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--texto);
+}
+.cf-papel {
+  display: grid;
+  grid-template-columns: 140px repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--borda);
+  min-width: 0;
+}
+.cf-papel:first-of-type {
+  border-top: 0;
+}
+.cf-nome {
+  align-self: center;
+}
+.cf-nome strong {
+  display: block;
+}
+.cf-nome small {
+  display: block;
+  color: var(--texto-3);
+}
+.cf-campo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.cf-campo label {
+  color: var(--texto-2);
+  font-size: 12px;
+}
+.cf-campo select,
+.cf-campo input {
+  width: 100%;
+  min-width: 0;
+}
+.cf-erro {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--perigo);
+  font-size: 13px;
+}
+.cf-erro-linha {
+  margin: 8px 0 0;
+  color: var(--perigo);
+  font-size: 13px;
+}
+.pcf [aria-invalid="true"] {
+  border-color: var(--perigo);
+}
+.cf-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+.cf-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.cf-opcao input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--azul);
+}
+.cf-lista {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--texto-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cf-avisos {
+  border-left: 4px solid var(--atencao);
+}
+.cf-limites {
+  margin-top: 8px;
+}
+.cf-limites summary {
+  cursor: pointer;
+  min-height: 32px;
+}
+.cf-arquivo {
+  margin: 8px 0 0;
+}
+.cf-arquivo summary {
+  cursor: pointer;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+.cf-acao {
+  display: inline-block;
+  min-width: 84px;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.cf-acao.conflito {
+  color: var(--perigo);
+}
+.cf-acao.criar {
+  color: var(--ok);
+}
+.cf-acao.atualizar {
+  color: var(--atencao);
+}
+.cf-diff {
+  margin: 8px 0 0;
+  padding: 12px;
+  max-height: 280px;
+  overflow: auto;
+  background: var(--sup-0);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  font-size: 12px;
+}
+.cf-diff .cf-l-mais {
+  color: var(--ok);
+}
+.cf-diff .cf-l-menos {
+  color: var(--perigo);
+}
+.cf-diff .cf-l-bloco,
+.cf-diff .cf-l-cab {
+  color: var(--texto-3);
+}
+.cf-conectar {
+  max-width: 720px;
+}
+.cf-endereco {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .cf-papel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cf-erro {
+    grid-column: 1;
+  }
+  .pcf button,
+  .pcf select,
+  .pcf input[type="text"] {
+    min-height: 44px;
+  }
+  .pcf .cf-acoes > button,
+  .pcf .cf-acoes > select {
+    flex: 1 1 auto;
+  }
+}

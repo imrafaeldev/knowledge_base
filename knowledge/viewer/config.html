@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <title>Configuração dos harnesses — kg</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="config.css">
+  <script src="config.js" defer></script>
+</head>
+<body>
+  <header class="cf-topo">
+    <div><h1>Modelos por harness</h1><p id="cf-projeto" class="cf-meta">painel local do kg</p></div>
+    <button id="cf-atualizar" type="button">Atualizar catálogos</button>
+  </header>
+  <main id="principal">
+    <p id="cf-status" role="status" aria-live="polite">Carregando…</p>
+    <div id="cf-abas" role="tablist" aria-label="Harnesses" hidden></div>
+    <div id="cf-painel" role="tabpanel" tabindex="0" hidden></div>
+  </main>
+</body>
+</html>

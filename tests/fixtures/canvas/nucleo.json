@@ -1,0 +1,74 @@
+{
+  "versao": 1,
+  "titulo": "Carteira: saque com KYC",
+  "descricao": "Como o enginex-wallet valida o KYC antes de debitar o ledger, do pedido ao evento publicado.",
+  "tema": "grafite",
+  "tags": ["saque", "kyc", "carteira"],
+  "nos": ["servico:enginex-wallet", "regra-negocio:saque-exige-kyc", "endpoint:post-withdraw"],
+  "blocos": [
+    {"id": "abertura", "tipo": "destaque", "titulo": "Saque só sai com KYC aprovado",
+     "subtitulo": "A regra é aplicada no serviço, antes de qualquer débito.",
+     "texto": "O **ledger** nunca vê um saque de quem não passou pelo KYC."}
+  ],
+  "secoes": [
+    {"id": "visao", "titulo": "Visão geral", "lead": "Quem participa e o que cada parte garante.",
+     "pergunta": "Quem decide se um saque pode acontecer?",
+     "blocos": [
+       {"id": "intro", "tipo": "markdown", "texto": "O pedido entra por `POST /withdraw` e o serviço consulta o estado do KYC.\n\n- passo um\n- passo dois\n\n<script>alert(1)</script><img src=x onerror=alert(2)>"},
+       {"id": "cartoes-partes", "tipo": "cartoes", "importancia": "primaria", "itens": [
+         {"titulo": "enginex-wallet", "texto": "Aplica a regra e debita o ledger.", "no": "servico:enginex-wallet", "rotulo": "serviço"},
+         {"titulo": "Regra de KYC", "texto": "Bloqueia saques sem KYC aprovado.", "no": "regra-negocio:saque-exige-kyc"},
+         {"titulo": "POST /withdraw", "texto": "Porta de entrada do pedido.", "no": "endpoint:post-withdraw"},
+         {"titulo": "Ledger", "texto": "Registro financeiro imutável."}
+       ]},
+       {"id": "metricas", "tipo": "grade", "blocos": [
+         {"id": "m-latencia", "tipo": "metrica", "rotulo": "Verificações por saque", "valor": 1, "contexto": "uma consulta de KYC", "tendencia": "estavel"},
+         {"id": "m-regras", "tipo": "metrica", "rotulo": "Regras aplicadas", "valor": "2", "variacao": "+1", "tendencia": "alta"},
+         {"id": "m-eventos", "tipo": "metrica", "rotulo": "Eventos publicados", "valor": "1", "tendencia": "baixa"}
+       ]},
+       {"id": "recorte", "tipo": "grafo", "titulo": "No grafo", "nos": ["servico:enginex-wallet", "regra-negocio:saque-exige-kyc", "endpoint:post-withdraw", "endpoint:legado"], "profundidade": 0}
+     ]},
+    {"id": "fluxo", "titulo": "Fluxo", "lead": "Da requisição ao evento.",
+     "blocos": [
+       {"id": "passos", "tipo": "etapas", "itens": [
+         {"titulo": "Pedido", "texto": "O cliente chama `POST /withdraw`."},
+         {"titulo": "Validação", "texto": "O serviço confere o KYC."},
+         {"titulo": "Débito", "texto": "O ledger registra o débito."},
+         {"titulo": "Evento", "texto": "`wallet.debited` é publicado."}
+       ]},
+       {"id": "cuidado", "tipo": "aviso", "variante": "atencao", "titulo": "Armadilha", "texto": "Um KYC **pendente** também bloqueia."},
+       {"id": "ok", "tipo": "aviso", "variante": "sucesso", "texto": "Com KYC aprovado, o saque segue."},
+       {"id": "perigo", "tipo": "aviso", "variante": "perigo", "texto": "Nunca debite antes de validar."},
+       {"id": "nota", "tipo": "aviso", "texto": "A regra vale para todos os operadores."},
+       {"id": "trecho", "tipo": "codigo", "linguagem": "go", "arquivo": "internal/withdraw/service.go",
+        "codigo": "func (s *Service) Validar(u User) error {\n\tif u.KYC != Aprovado {\n\t\treturn ErrKYCPendente // <b>não</b> é html\n\t}\n\treturn nil\n}"}
+     ]},
+    {"id": "detalhes", "titulo": "Detalhes",
+     "blocos": [
+       {"id": "cab", "tipo": "cabecalho", "texto": "Comparando estados do KYC", "nivel": 2},
+       {"id": "comp", "tipo": "comparacao", "colunas": [
+         {"titulo": "Aprovado", "itens": ["saque liberado", "débito no ledger"], "destaque": true},
+         {"titulo": "Pendente", "itens": ["saque recusado", "erro ErrKYCPendente"]},
+         {"titulo": "Recusado", "texto": "Mesmo efeito do pendente."}
+       ]},
+       {"id": "tab", "tipo": "tabela", "legenda": "Respostas por estado", "colunas": ["Estado", "HTTP", "Erro"],
+        "linhas": [["aprovado", 200, "—"], ["pendente", 422, "ErrKYCPendente"], ["recusado", 422, "ErrKYCPendente"]]},
+       {"id": "lista-ord", "tipo": "lista", "ordenada": true, "itens": ["Ler o usuário", "Conferir o KYC", "Debitar"]},
+       {"id": "revisao", "tipo": "checklist", "titulo": "Antes de mudar a regra", "itens": [
+         {"id": "testes", "rotulo": "Rodar os testes de saque"},
+         {"id": "compliance", "rotulo": "Avisar compliance", "detalhes": "A mudança afeta relatórios."}
+       ]},
+       {"id": "abas", "tipo": "abas", "abas": [
+         {"id": "cliente", "titulo": "Cliente", "blocos": [{"id": "aba-cli", "tipo": "markdown", "texto": "Recebe 422 com a mensagem do erro."}]},
+         {"id": "operador", "titulo": "Operador", "blocos": [{"id": "aba-op", "tipo": "markdown", "texto": "Vê o saque recusado no backoffice."}]}
+       ]},
+       {"id": "faq", "tipo": "sanfona", "itens": [
+         {"id": "p1", "titulo": "E se o KYC mudar no meio?", "blocos": [{"id": "r1", "tipo": "markdown", "texto": "A verificação acontece uma vez, no início."}]}
+       ]},
+       {"id": "arvore", "tipo": "arvore", "raiz": {"rotulo": "Saque", "filhos": [
+         {"rotulo": "Validação", "filhos": [{"rotulo": "KYC"}, {"rotulo": "Saldo", "detalhes": "Saldo suficiente."}]},
+         {"rotulo": "Débito"}
+       ]}}
+     ]}
+  ]
+}

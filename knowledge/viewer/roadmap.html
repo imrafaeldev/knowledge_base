@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="grafite" data-tema-chave="kg-viewer:tema">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Roadmap — kg</title>
+  <link rel="stylesheet" href="canvas.css">
+  <link rel="stylesheet" href="temas.css">
+  <link rel="stylesheet" href="roadmap.css">
+  <script src="temas.js"></script>
+</head>
+<body class="pagina-roadmap">
+  <a class="vh" href="#principal">Ir para o conteúdo</a>
+  <header class="barra">
+    <a class="marca" href="./" title="Voltar ao início"><span class="logo" aria-hidden="true"></span><span class="marca-txt"><strong>Grafo de conhecimento</strong><small>roadmap</small></span></a>
+    <nav aria-label="Seções"><a href="./">Início</a><a href="changes.html">Changes</a><a href="roadmap.html" aria-current="page">Roadmap</a></nav>
+    <div class="acoes"><button id="rm-tema" type="button" aria-haspopup="dialog">Tema</button></div>
+  </header>
+  <main id="principal" tabindex="-1">
+    <div class="rm-cab">
+      <h1>Roadmap</h1>
+      <p id="rm-totais" class="rm-sub">&nbsp;</p>
+    </div>
+    <div id="rm-filtros" class="rm-filtros" role="group" aria-label="Filtrar Changes"></div>
+    <p id="rm-status" role="status" aria-live="polite">Carregando o roadmap…</p>
+    <div id="rm-detalhe" class="rm-detalhe" aria-live="polite" hidden></div>
+    <div id="rm-raias" class="rm-raias" aria-busy="true"></div>
+  </main>
+  <script src="tema.js"></script>
+  <script src="roadmap.js"></script>
+</body>
+</html>

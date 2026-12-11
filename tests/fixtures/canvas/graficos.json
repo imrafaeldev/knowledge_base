@@ -1,0 +1,48 @@
+{
+  "versao": 1,
+  "titulo": "Gráficos do saque",
+  "descricao": "Os seis gráficos estatísticos sobre o mesmo assunto, com valores declarados.",
+  "nos": ["servico:enginex-wallet"],
+  "secoes": [
+    {"id": "comparacao", "titulo": "Comparação", "blocos": [
+      {"id": "g-barras", "tipo": "visual", "padrao": "barras", "titulo": "Latência por mês", "dados": {
+        "categorias": ["Jul", "Ago", "Set", "Out"],
+        "series": [
+          {"id": "p95", "rotulo": "p95", "valores": [120, 104, 96, 90], "procedencia": "verificado"},
+          {"id": "p50", "rotulo": "p50", "valores": [70, 64, 58, 54]}
+        ],
+        "unidade": "ms"}},
+      {"id": "g-pizza", "tipo": "visual", "padrao": "pizza", "titulo": "Tempo por etapa", "dados": {
+        "categorias": ["Validação", "Débito", "Evento", "Outros"],
+        "series": [{"id": "etapas", "rotulo": "Tempo", "valores": [42, 35, 18, 5], "procedencia": "inferido"}],
+        "unidade": "ms"}}
+    ]},
+    {"id": "tendencia", "titulo": "Tendência", "blocos": [
+      {"id": "g-linhas", "tipo": "visual", "padrao": "linhas", "titulo": "Latência ao longo do tempo", "dados": {
+        "categorias": ["Jul", "Ago", "Set", "Out", "Nov"],
+        "series": [
+          {"id": "linha-p95", "rotulo": "p95", "valores": [120, 104, 96, 90, 88], "procedencia": "verificado"},
+          {"id": "linha-p50", "rotulo": "p50", "valores": [70, 64, 58, 54, 52]}
+        ],
+        "unidade": "ms"}},
+      {"id": "g-area", "tipo": "visual", "padrao": "area", "titulo": "Requisições por dia", "dados": {
+        "categorias": ["Seg", "Ter", "Qua", "Qui", "Sex"],
+        "series": [{"id": "req", "rotulo": "Requisições", "valores": [820, 910, 880, 960, 1040]}],
+        "unidade": "req"}},
+      {"id": "g-dispersao", "tipo": "visual", "padrao": "dispersao", "titulo": "Carga e latência", "dados": {
+        "eixoX": "Carga (req/s)",
+        "eixoY": "Latência p95 (ms)",
+        "pontos": [
+          {"id": "p1", "rotulo": "Jul", "x": 120, "y": 120},
+          {"id": "p2", "rotulo": "Ago", "x": 150, "y": 104, "procedencia": "inferido"},
+          {"id": "p3", "rotulo": "Set", "x": 180, "y": 96},
+          {"id": "p4", "rotulo": "Out", "x": 210, "y": 90}
+        ]}},
+      {"id": "g-histograma", "tipo": "visual", "padrao": "histograma", "titulo": "Distribuição da latência", "dados": {
+        "valores": [72, 78, 81, 85, 88, 90, 94, 97, 104, 110, 121, 130],
+        "bins": 6,
+        "unidade": "ms",
+        "procedencia": "inferido"}}
+    ]}
+  ]
+}

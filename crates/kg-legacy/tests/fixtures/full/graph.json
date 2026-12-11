@@ -1,0 +1,928 @@
+{
+  "versaoEsquema": 1,
+  "geradoEm": "2026-11-18T10:00:00Z",
+  "nos": [
+    {
+      "id": "arquivo:arquivo-exemplo",
+      "tipo": "arquivo",
+      "titulo": "Exemplo de arquivo",
+      "resumo": "Resumo de Exemplo de arquivo.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-03T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "vencido",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum"
+    },
+    {
+      "id": "conceito:conceito-exemplo",
+      "tipo": "conceito",
+      "titulo": "Exemplo de conceito",
+      "resumo": "Resumo de Exemplo de conceito.",
+      "tags": [
+        "task-t-1",
+        "tarefa-t-fechada",
+        "livre"
+      ],
+      "fontes": [
+        {
+          "tipo": "codigo",
+          "repo": "app",
+          "caminho": "src/main.go",
+          "linhas": [
+            3,
+            9
+          ],
+          "hash": "sha256:aa",
+          "commit": "abc123",
+          "naoCommitado": true
+        },
+        {
+          "tipo": "doc",
+          "caminho": "README.md",
+          "hash": "sha256:bb"
+        },
+        {
+          "tipo": "doc",
+          "url": "https://example.com/x",
+          "em": "2026-11-01T09:00:00Z"
+        },
+        {
+          "tipo": "pesquisa",
+          "referencia": "paper-1",
+          "url": "https://example.com/p"
+        },
+        {
+          "tipo": "conversa",
+          "referencia": "chat",
+          "em": "2026-11-01T08:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 2,
+        "sequenciaEstavel": 1,
+        "revisoes": 5,
+        "status": "ativo",
+        "historico": [
+          {
+            "em": "2026-11-02T10:00:00Z",
+            "resultado": "inalterado",
+            "por": "claude",
+            "sessao": "s-1"
+          },
+          {
+            "em": "2026-11-03T10:00:00Z",
+            "resultado": "alterado",
+            "por": "claude",
+            "nota": "mudou"
+          },
+          {
+            "em": "2026-11-04T10:00:00Z",
+            "resultado": "invalido",
+            "por": "codex",
+            "nota": "quebrou"
+          },
+          {
+            "em": "2026-11-05T10:00:00Z",
+            "resultado": "criado"
+          },
+          {
+            "em": "2026-11-06T10:00:00Z",
+            "resultado": "distinto",
+            "por": "claude"
+          }
+        ]
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1",
+        "atualizadoPor": "codex",
+        "atualizadoEm": "2026-11-03T10:00:00Z",
+        "sessaoAtualizacao": "s-3"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "declarado",
+      "detalhes": "Texto longo com acentuação e quebra\nde linha.",
+      "apelidos": [
+        "exemplo",
+        "ex"
+      ],
+      "apelidosOrigem": {
+        "exemplo": "titulo-anterior",
+        "ex": "sigla",
+        "type": "expansao-de-sigla"
+      },
+      "apelidosRejeitados": [
+        "nome"
+      ],
+      "distintoDe": [
+        "modulo:modulo-exemplo"
+      ]
+    },
+    {
+      "id": "decisao:decisao-exemplo",
+      "tipo": "decisao",
+      "titulo": "Exemplo de decisao",
+      "resumo": "Resumo de Exemplo de decisao.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "obsoleto",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum",
+      "fundidoEm": "decisao:decisao-mantida"
+    },
+    {
+      "id": "decisao:decisao-mantida",
+      "tipo": "decisao",
+      "titulo": "Decisão mantida",
+      "resumo": "Resumo de Decisão mantida.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo"
+    },
+    {
+      "id": "endpoint:endpoint-exemplo",
+      "tipo": "endpoint",
+      "titulo": "Exemplo de endpoint",
+      "resumo": "Resumo de Exemplo de endpoint.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum"
+    },
+    {
+      "id": "evento:evento-exemplo",
+      "tipo": "evento",
+      "titulo": "Exemplo de evento",
+      "resumo": "Acentuação: coração, ação, ü, 日本, 🙂.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum"
+    },
+    {
+      "id": "fluxo:fluxo-exemplo",
+      "tipo": "fluxo",
+      "titulo": "Exemplo de fluxo",
+      "resumo": "Resumo de Exemplo de fluxo.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum",
+      "medicoes": [
+        {
+          "metrica": "duracao",
+          "alvo": "fluxo:fluxo-exemplo",
+          "unidade": "s",
+          "valor": 1.5,
+          "em": "2026-11-18",
+          "ambiente": "ci",
+          "condicoes": {
+            "name": "x",
+            "target": "y"
+          },
+          "nota": "n",
+          "fonte": {
+            "tipo": "conversa",
+            "referencia": "r"
+          }
+        }
+      ]
+    },
+    {
+      "id": "modulo:modulo-exemplo",
+      "tipo": "modulo",
+      "titulo": "Exemplo de modulo",
+      "resumo": "Resumo de Exemplo de modulo.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "suspeito",
+        "historico": [],
+        "statusAntesSuspeita": "ativo",
+        "divergencias": [
+          "dependencia: servico:servico-exemplo",
+          "fonte alterada: src/main.go"
+        ],
+        "suspeitoPor": [
+          {
+            "id": "servico:servico-exemplo",
+            "causa": "conteúdo atualizado",
+            "em": "2026-11-02T10:00:00Z",
+            "por": "claude",
+            "sessao": "s-2"
+          },
+          {
+            "id": "servico:servico-exemplo|depende-de|modulo:modulo-exemplo",
+            "causa": "fonte alterada",
+            "em": "2026-11-02T11:00:00Z",
+            "por": "codex"
+          },
+          {
+            "id": "arquivo:arquivo-exemplo",
+            "causa": "revalidado alterado",
+            "em": "2026-11-02T12:00:00Z"
+          },
+          {
+            "id": "conceito:conceito-exemplo",
+            "causa": "revalidado invalido",
+            "em": "2026-11-02T13:00:00Z"
+          }
+        ]
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "inferido",
+      "distintoDe": [
+        "conceito:conceito-exemplo"
+      ]
+    },
+    {
+      "id": "pesquisa:pesquisa-exemplo",
+      "tipo": "pesquisa",
+      "titulo": "Exemplo de pesquisa",
+      "resumo": "Resumo de Exemplo de pesquisa.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "obsoleto",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum",
+      "consolidadoEm": "decisao:decisao-mantida"
+    },
+    {
+      "id": "regra-negocio:regra-negocio-exemplo",
+      "tipo": "regra-negocio",
+      "titulo": "Exemplo de regra-negocio",
+      "resumo": "Resumo de Exemplo de regra-negocio.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum"
+    },
+    {
+      "id": "runbook:runbook-exemplo",
+      "tipo": "runbook",
+      "titulo": "Exemplo de runbook",
+      "resumo": "Resumo de Exemplo de runbook.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "desconhecido"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum"
+    },
+    {
+      "id": "servico:servico-exemplo",
+      "tipo": "servico",
+      "titulo": "Exemplo de servico",
+      "resumo": "Resumo de Exemplo de servico.",
+      "tags": [
+        "tarefa-t-fechada"
+      ],
+      "fontes": [
+        {
+          "tipo": "codigo",
+          "repo": "app",
+          "caminho": "src/main.go",
+          "linhas": [
+            1,
+            2
+          ],
+          "hash": "sha256:aa",
+          "commit": "abc123"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "declarado"
+    },
+    {
+      "id": "tabela:tabela-exemplo",
+      "tipo": "tabela",
+      "titulo": "Exemplo de tabela",
+      "resumo": "Resumo de Exemplo de tabela.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "obsoleto",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum"
+    },
+    {
+      "id": "tipo-livre:tipo-livre-exemplo",
+      "tipo": "tipo-livre",
+      "titulo": "Exemplo de tipo-livre",
+      "resumo": "Resumo de Exemplo de tipo-livre.",
+      "tags": [],
+      "fontes": [
+        {
+          "tipo": "conversa",
+          "referencia": "fixture",
+          "em": "2026-11-01T10:00:00Z"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "origem": {
+        "criadoPor": "claude",
+        "sessao": "s-1"
+      },
+      "dominio": "nucleo",
+      "dominioOrigem": "nenhum"
+    }
+  ],
+  "arestas": [
+    {
+      "id": "servico:servico-exemplo|aplica-regra|modulo:modulo-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "modulo:modulo-exemplo",
+      "tipo": "aplica-regra",
+      "descricao": "servico:servico-exemplo aplica-regra modulo:modulo-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|chama|conceito:conceito-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "conceito:conceito-exemplo",
+      "tipo": "chama",
+      "descricao": "servico:servico-exemplo chama conceito:conceito-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      },
+      "extraido": true
+    },
+    {
+      "id": "servico:servico-exemplo|consome|conceito:conceito-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "conceito:conceito-exemplo",
+      "tipo": "consome",
+      "descricao": "servico:servico-exemplo consome conceito:conceito-exemplo",
+      "proximidade": 0.25,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude",
+        "atualizadoPor": "codex",
+        "atualizadoEm": "2026-11-04T00:00:00Z"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|decidido-por|modulo:modulo-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "modulo:modulo-exemplo",
+      "tipo": "decidido-por",
+      "descricao": "servico:servico-exemplo decidido-por modulo:modulo-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|depende-de|modulo:modulo-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "modulo:modulo-exemplo",
+      "tipo": "depende-de",
+      "descricao": "servico:servico-exemplo depende-de modulo:modulo-exemplo",
+      "proximidade": 0.5,
+      "fontes": [
+        {
+          "tipo": "codigo",
+          "repo": "app",
+          "caminho": "src/main.go",
+          "linhas": [
+            5,
+            5
+          ],
+          "hash": "sha256:aa",
+          "commit": "abc123"
+        },
+        {
+          "tipo": "conversa",
+          "referencia": "c"
+        }
+      ],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|documentado-em|conceito:conceito-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "conceito:conceito-exemplo",
+      "tipo": "documentado-em",
+      "descricao": "servico:servico-exemplo documentado-em conceito:conceito-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|expoe|conceito:conceito-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "conceito:conceito-exemplo",
+      "tipo": "expoe",
+      "descricao": "servico:servico-exemplo expoe conceito:conceito-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|implementa|conceito:conceito-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "conceito:conceito-exemplo",
+      "tipo": "implementa",
+      "descricao": "servico:servico-exemplo implementa conceito:conceito-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|menciona|conceito:conceito-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "conceito:conceito-exemplo",
+      "tipo": "menciona",
+      "descricao": "servico:servico-exemplo menciona conceito:conceito-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|parte-de|modulo:modulo-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "modulo:modulo-exemplo",
+      "tipo": "parte-de",
+      "descricao": "servico:servico-exemplo parte-de modulo:modulo-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|persiste-em|modulo:modulo-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "modulo:modulo-exemplo",
+      "tipo": "persiste-em",
+      "descricao": "servico:servico-exemplo persiste-em modulo:modulo-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|publica|modulo:modulo-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "modulo:modulo-exemplo",
+      "tipo": "publica",
+      "descricao": "servico:servico-exemplo publica modulo:modulo-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "suspeito",
+        "historico": [],
+        "statusAntesSuspeita": "ativo",
+        "divergencias": [
+          "dependencia: servico:servico-exemplo"
+        ],
+        "suspeitoPor": [
+          {
+            "id": "servico:servico-exemplo",
+            "causa": "conteúdo atualizado",
+            "em": "2026-11-02T10:00:00Z"
+          }
+        ]
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|relacionado-a|modulo:modulo-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "modulo:modulo-exemplo",
+      "tipo": "relacionado-a",
+      "descricao": "servico:servico-exemplo relacionado-a modulo:modulo-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    },
+    {
+      "id": "servico:servico-exemplo|substitui|conceito:conceito-exemplo",
+      "origem": "servico:servico-exemplo",
+      "destino": "conceito:conceito-exemplo",
+      "tipo": "substitui",
+      "descricao": "servico:servico-exemplo substitui conceito:conceito-exemplo",
+      "proximidade": 0.5,
+      "fontes": [],
+      "ciclo": {
+        "criadoEm": "2026-11-01T10:00:00Z",
+        "validadoEm": "2026-11-01T10:00:00Z",
+        "proximaRevisao": "2026-11-08T10:00:00Z",
+        "nivel": 0,
+        "sequenciaEstavel": 0,
+        "revisoes": 0,
+        "status": "ativo",
+        "historico": []
+      },
+      "procedencia": {
+        "criadoPor": "claude"
+      }
+    }
+  ],
+  "tarefas": {
+    "t-aberta": {
+      "abertaEm": "2026-11-01T10:00:00Z",
+      "abertaPor": "claude",
+      "estado": "aberta",
+      "sessao": "s-1",
+      "sinteses": []
+    },
+    "t-fechada": {
+      "abertaEm": "2026-11-01T10:00:00Z",
+      "abertaPor": "claude",
+      "estado": "encerrada",
+      "sessao": "s-1",
+      "sinteses": [
+        "conceito:conceito-exemplo",
+        "servico:servico-exemplo"
+      ],
+      "encerradaEm": "2026-11-02T10:00:00Z",
+      "encerradaPor": "codex",
+      "sessaoEncerramento": "s-2"
+    },
+    "t-com-campo-livre": {
+      "abertaEm": "2026-11-01T10:00:00Z",
+      "estado": "aberta",
+      "sinteses": [],
+      "campoLivre": {
+        "type": "x",
+        "at": 1
+      }
+    }
+  }
+}

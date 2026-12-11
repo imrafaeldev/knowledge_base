@@ -1,0 +1,16 @@
+{
+  "name": "kg-viewer-tests",
+  "private": true,
+  "type": "module",
+  "description": "Testes de navegador do visualizador do grafo de conhecimento",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test_tema.mjs test_puras.mjs test_lentes.mjs test_mudancas.mjs test_viewer.mjs test_exploracao.mjs test_interface.mjs test_experiencia.mjs test_movimento.mjs test_a11y.mjs test_escala.mjs test_canvas_puras.mjs test_canvas.mjs test_canvas_visuais.mjs test_canvas_coreografia.mjs test_canvas_video.mjs test_canvas_exportar.mjs test_canvas_deep.mjs test_graficos.mjs test_espaco.mjs test_movel.mjs test_pagina_busca.mjs test_pagina_tarefa.mjs test_trilhas.mjs test_inicio.mjs test_roadmap.mjs test_plugin_opencode.mjs",
+    "test:visual": "node --test --test-concurrency=1 test_visual.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.2",
+    "pixelmatch": "^8.0.0",
+    "playwright": "1.64.1",
+    "pngjs": "^7.0.0"
+  }
+}

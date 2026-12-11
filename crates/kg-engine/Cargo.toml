@@ -1,0 +1,28 @@
+[package]
+name = "kg-engine"
+description = "Knowledge graph use cases: load → apply domain operations → commit, plus search, context and pending reviews."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+sha2.workspace = true
+kg-core.workspace = true
+kg-store.workspace = true
+libc = "0.2"
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+shlex.workspace = true
+tokio.workspace = true
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
+tracing.workspace = true
+
+[dev-dependencies]
+kg-legacy.workspace = true
+kg-store = { workspace = true, features = ["turso"] }
+tempfile.workspace = true
+tokio.workspace = true

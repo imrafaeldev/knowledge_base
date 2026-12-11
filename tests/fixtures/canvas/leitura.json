@@ -1,0 +1,24 @@
+{
+  "versao": 1,
+  "titulo": "Por que o saque pendente bloqueia",
+  "descricao": "Leitura em três perguntas, com destaques por papel.",
+  "tema": "papel",
+  "nos": ["servico:enginex-wallet"],
+  "semantica": {"termos": [
+    {"texto": "saque", "papel": "conceito"},
+    {"texto": "saque pendente", "papel": "risco"},
+    {"texto": "validação do KYC", "papel": "mecanismo"},
+    {"texto": "ErrKYCPendente", "papel": "evidencia"},
+    {"texto": "o ledger fica íntegro", "papel": "conclusao"},
+    {"texto": "kyc", "papel": "conceito"}
+  ]},
+  "secoes": [
+    {"id": "problema", "titulo": "O problema", "lead": "Um saque pendente não pode virar débito.",
+     "blocos": [{"id": "p1", "tipo": "markdown", "texto": "Todo saque passa pela validação do KYC. Um saque pendente devolve ErrKYCPendente; o campo kycStatus não muda."}]},
+    {"id": "mecanismo", "titulo": "O mecanismo", "lead": "Onde a regra mora.",
+     "blocos": [{"id": "m1", "tipo": "codigo", "linguagem": "go", "codigo": "if u.KYC != Aprovado { return ErrKYCPendente } // kyc saque"},
+                {"id": "m2", "tipo": "lista", "itens": ["A validação do KYC acontece antes do débito.", "Ver [kyc](https://exemplo.invalido/kyc) para detalhes."]}]},
+    {"id": "conclusao", "titulo": "Conclusão", "lead": "O que reter.",
+     "blocos": [{"id": "c1", "tipo": "aviso", "variante": "sucesso", "texto": "Com a regra no serviço, o ledger fica íntegro."}]}
+  ]
+}

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="grafite" data-tema-chave="kg-viewer:tema">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Grafo de conhecimento — EngineX</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="temas.css">
+  <link rel="stylesheet" href="graficos.css">
+  <link rel="stylesheet" href="trilhas.css">
+  <script src="temas.js"></script>
+</head>
+<body>
+  <header>
+    <button id="btn-filtros" class="icone fantasma" type="button" aria-label="Recolher ou expandir a barra lateral" title="Barra lateral ([)" aria-expanded="true"><span data-ico="menu"></span></button>
+    <div class="marca">
+      <span data-ico="logo" data-classe="logo"></span>
+      <div><h1>Grafo de conhecimento</h1><small><a href="./" title="Atividade recente do projeto">início</a> · Ecossistema EngineX</small></div>
+    </div>
+    <a id="link-inicio" class="link-tarefas" href="./" aria-label="Início: atividade recente" title="Início: atividade recente"><span data-ico="mapa"></span><span class="rot">Início</span></a>
+    <a class="link-tarefas" href="tarefa.html"><span data-ico="confere"></span><span>Tarefas</span></a>
+    <a id="link-changes" class="link-tarefas" href="changes.html" aria-label="Changes e specs" title="Changes e specs"><span data-ico="garfo"></span><span class="rot">Changes</span></a>
+    <div class="busca">
+      <span data-ico="lupa"></span>
+      <input id="q" type="search" placeholder="Buscar (sem acento, nós e relações)…" autocomplete="off" aria-label="Buscar no grafo" aria-describedby="dica-busca">
+      <span id="dica-busca" class="vh">Enter vai ao próximo resultado, Shift+Enter ao anterior, seta para baixo percorre a lista e Escape limpa.</span>
+      <span id="busca-contador" aria-live="polite"></span>
+      <button id="btn-palette" type="button" aria-label="Abrir a paleta: nós, canvases e ações" title="Paleta: nós, canvases e ações (Ctrl+K)"><kbd>Ctrl K</kbd></button>
+      <ol id="resultados" hidden></ol>
+    </div>
+    <div class="estat">
+      <span id="contagem" class="num"></span>
+      <span id="atualizado"><span class="ponto vivo" aria-hidden="true"></span><span id="atualizado-txt"></span></span>
+    </div>
+    <div class="mudancas-ctl" role="group" aria-label="Mudanças no período">
+      <button id="btn-mudancas" class="fantasma" type="button" aria-pressed="false" title="Mostrar o que mudou no período (diário de escritas)"><span data-ico="relogio"></span><span class="rot">Mudanças</span></button>
+      <select id="mud-periodo" aria-label="Período das mudanças" hidden></select>
+      <input id="mud-data" type="date" aria-label="Mudanças desde a data" hidden>
+    </div>
+    <button id="btn-busca-movel" class="fantasma" type="button" aria-label="Buscar nós e canvases" title="Buscar" hidden><span data-ico="lupa"></span><span class="rot" aria-hidden="true">Buscar nós e canvases</span></button>
+    <button id="btn-tema" class="icone fantasma" type="button" aria-haspopup="dialog" aria-label="Escolher tema" title="Tema"><span data-ico="paleta"></span></button>
+    <button id="btn-ajuda" class="icone fantasma" type="button" aria-label="Atalhos de teclado" title="Atalhos (?)"><span data-ico="ajuda"></span></button>
+    <button id="btn-painel" class="icone fantasma" type="button" aria-label="Recolher ou expandir o inspector" title="Inspector (])" aria-expanded="true"><span data-ico="painel"></span></button>
+  </header>
+  <div id="aviso" hidden></div>
+  <main>
+    <aside id="filtros" aria-label="Exploração e filtros">
+      <div class="folha-topo so-movel-bloco" data-folha-topo="filtros">
+        <span class="alca-folha" aria-hidden="true"></span>
+        <strong class="folha-titulo">Explorar</strong>
+        <button type="button" class="folha-fechar icone fantasma" aria-label="Fechar e voltar ao grafo" title="Fechar"><span data-ico="fechar"></span></button>
+      </div>
+      <div class="bloco">
+        <h2 id="t-modos">Modos de exploração</h2>
+        <nav id="modos" aria-labelledby="t-modos"></nav>
+      </div>
+      <details class="sec" data-sec="canvases" id="sec-canvases" open hidden><summary>Canvases <span class="resumo-sec" id="canvases-resumo"></span></summary>
+        <input id="canvases-q" class="filtro-texto" type="search" placeholder="buscar canvases…" aria-label="Buscar canvases" autocomplete="off">
+        <label class="linha-ctl canvases-do-no"><span>Só do nó selecionado</span><input id="canvases-do-no" class="switch" type="checkbox" role="switch"></label>
+        <ul id="canvases-lista" class="canvases-lista" aria-label="Canvases do projeto"></ul></details>
+      <details class="sec" data-sec="trilhas" id="sec-trilhas" hidden><summary>Trilhas <span class="resumo-sec" id="trilhas-resumo"></span></summary>
+        <ul id="trilhas-lista" class="canvases-lista" aria-label="Trilhas de leitura"></ul></details>
+      <details class="sec" data-sec="visao" open><summary>Visão</summary>
+        <div class="linha-ctl"><label for="f-lente">Lente</label>
+          <select id="f-lente" aria-describedby="dica-lente"></select></div>
+        <p id="dica-lente" class="dica-lente"></p>
+        <div class="linha-ctl" id="linha-cor"><span id="t-cor">Cor dos nós</span>
+          <div class="segmentado" role="radiogroup" aria-labelledby="t-cor">
+            <label><input type="radio" name="f-cor" value="tipo">Tipo</label><label><input type="radio" name="f-cor" value="dominio">Domínio</label>
+          </div></div>
+        <div class="linha-ctl"><label for="f-layout">Layout</label>
+          <select id="f-layout">
+            <option value="forcas">Forças</option><option value="concentrico">Concêntrico</option>
+            <option value="hierarquico">Hierárquico</option><option value="dominio">Por domínio</option>
+          </select></div>
+        <div class="linha-ctl agrupar"><label for="f-grupo">Agrupar</label>
+          <select id="f-grupo">
+            <option value="nenhum">nenhum</option><option value="dominio">domínio</option><option value="repo">repo</option>
+            <option value="tipo">tipo</option><option value="tag">tag</option><option value="comunidade">comunidade</option>
+          </select></div>
+        <div class="linha-ctl"><label for="c-regioes">Regiões de domínio</label><input id="c-regioes" class="switch" type="checkbox" role="switch" data-camada="regioes"></div>
+        <div class="linha-ctl"><label for="c-grade">Grade técnica</label><input id="c-grade" class="switch" type="checkbox" role="switch" data-camada="grade"></div>
+        <div class="linha-ctl"><label for="c-minimapa">Minimapa</label><input id="c-minimapa" class="switch" type="checkbox" role="switch"></div>
+        <div class="linha-ctl"><label for="c-movimento">Reduzir movimento</label><input id="c-movimento" class="switch" type="checkbox" role="switch"></div>
+        <details class="sec sub" data-sec="ajustes"><summary>Ajustes de layout</summary>
+          <div class="campo-num bloco-range">
+            <label>Repulsão <output id="f-rep-valor">1,0×</output>
+              <input id="f-rep" type="range" min="0.5" max="3" step="0.1" value="1"></label>
+          </div>
+          <div class="campo-num bloco-range">
+            <label>Repulsão entre domínios <output id="f-rep-inter-valor">1,0×</output>
+              <input id="f-rep-inter" type="range" min="1" max="3" step="0.1" value="1"></label>
+          </div>
+        </details>
+      </details>
+      <div class="cab-filtros"><h2>Filtros</h2><button id="limpar" type="button" class="link" hidden>Limpar filtros</button></div>
+      <details class="sec" data-sec="status" open><summary>Status <span class="resumo-sec" data-resumo="f-status"></span></summary>
+        <div class="acoes-sec"><button type="button" data-todos="f-status">todos</button><button type="button" data-nenhum="f-status">nenhum</button></div>
+        <div id="f-status" class="checks chips" role="group" aria-label="Status"></div></details>
+      <details class="sec" data-sec="dominios" open><summary>Domínios <span class="resumo-sec" data-resumo="f-dominios"></span></summary>
+        <div class="acoes-sec"><button type="button" data-todos="f-dominios">todos</button><button type="button" data-nenhum="f-dominios">nenhum</button></div>
+        <div id="f-dominios" class="checks chips" role="group" aria-label="Domínios"></div></details>
+      <details class="sec" data-sec="tipos"><summary>Tipo de nó <span class="resumo-sec" data-resumo="f-tipos"></span></summary>
+        <div class="acoes-sec"><button type="button" data-todos="f-tipos">todos</button><button type="button" data-nenhum="f-tipos">nenhum</button></div>
+        <div id="f-tipos" class="checks chips" role="group" aria-label="Tipos de nó"></div></details>
+      <details class="sec" data-sec="rel"><summary>Relação <span class="resumo-sec" data-resumo="f-rel"></span></summary>
+        <div class="acoes-sec"><button type="button" data-todos="f-rel">todos</button><button type="button" data-nenhum="f-rel">nenhum</button></div>
+        <div id="f-rel" class="checks chips" role="group" aria-label="Tipos de relação"></div></details>
+      <details class="sec" id="sec-tarefas" data-sec="tarefas" hidden><summary>Tarefa <span class="resumo-sec" data-resumo="f-tarefas"></span></summary>
+        <div class="acoes-sec"><button type="button" data-todos="f-tarefas">todas</button><button type="button" data-nenhum="f-tarefas">nenhuma</button></div>
+        <input class="filtro-texto" data-alvo="f-tarefas" type="search" placeholder="filtrar tarefas…" aria-label="Filtrar tarefas">
+        <div id="f-tarefas" class="checks lista rolavel" role="group" aria-label="Tarefas"></div>
+        <a id="link-pagina-tarefa" class="link-pagina-tarefa" href="tarefa.html" hidden>Ver página da tarefa</a></details>
+      <details class="sec" data-sec="tags"><summary>Tags <span class="resumo-sec" data-resumo="f-tags"></span></summary>
+        <div class="acoes-sec"><button type="button" data-todos="f-tags">todos</button><button type="button" data-nenhum="f-tags">nenhum</button></div>
+        <input class="filtro-texto" data-alvo="f-tags" type="search" placeholder="filtrar tags…" aria-label="Filtrar tags">
+        <div id="f-tags" class="checks lista rolavel" role="group" aria-label="Tags"></div></details>
+      <details class="sec" data-sec="repos"><summary>Repo das fontes <span class="resumo-sec" data-resumo="f-repos"></span></summary>
+        <div class="acoes-sec"><button type="button" data-todos="f-repos">todos</button><button type="button" data-nenhum="f-repos">nenhum</button></div>
+        <input class="filtro-texto" data-alvo="f-repos" type="search" placeholder="filtrar repos…" aria-label="Filtrar repos">
+        <div id="f-repos" class="checks lista rolavel" role="group" aria-label="Repos das fontes"></div></details>
+      <details class="sec" data-sec="outros"><summary>Nível, proximidade e prazo <span class="resumo-sec" id="resumo-outros"></span></summary>
+        <div class="campo-num">
+          <label>Nível <input id="f-nivel-min" type="number" min="0" max="5" value="0"></label>
+          <label>até <input id="f-nivel-max" type="number" min="0" max="5" value="5"></label>
+        </div>
+        <div class="campo-num bloco-range">
+          <label>Proximidade mínima <output id="f-prox-valor">0</output>
+            <input id="f-prox" type="range" min="0" max="1" step="0.05" value="0"></label>
+        </div>
+        <div class="campo-num"><label>Vence em até <input id="f-vence" type="number" min="0" placeholder="—"> dias</label></div>
+        <div class="campo-num"><label>Limite de nós <input id="f-limite" type="number" min="10" step="10"></label></div>
+      </details>
+      <details class="sec" data-sec="legenda"><summary>Legenda</summary>
+        <section id="legenda" aria-label="Legenda"></section></details>
+      <div class="folha-rodape so-movel-bloco"><button id="ver-no-grafo" type="button" class="primario">Ver no grafo</button></div>
+      <div class="alca" id="alca-filtros" role="separator" aria-orientation="vertical" aria-label="Redimensionar barra lateral" aria-valuemin="180" aria-valuemax="480" aria-valuenow="264" tabindex="0"></div>
+    </aside>
+    <div id="centro">
+      <div id="chips" aria-label="Filtros ativos" hidden></div>
+      <div id="palco">
+        <canvas id="fundo" aria-hidden="true"></canvas>
+        <div id="cy" tabindex="0" role="application" aria-roledescription="grafo" aria-label="Grafo de conhecimento" aria-describedby="instr-cy"></div>
+        <p id="instr-cy" class="vh">Use as setas para ir ao vizinho mais próximo na direção, Enter para abrir o inspector, F para focar,
+          I para impacto, D para dependências, P para caminho e interrogação para ver todos os atalhos.</p>
+        <div id="minimapa" class="flutuante" role="img" aria-label="Minimapa: clique ou use as setas para mover a visão" tabindex="0" hidden><canvas></canvas></div>
+        <div id="controles" class="flutuante" role="toolbar" aria-label="Controles de navegação" aria-orientation="vertical">
+          <button id="z-mais" type="button" aria-label="Aproximar" title="Aproximar (+)"><span data-ico="mais"></span></button>
+          <button id="z-menos" type="button" aria-label="Afastar" title="Afastar (-)"><span data-ico="menos"></span></button>
+          <button id="z-ajustar" type="button" aria-label="Ajustar à tela" title="Ajustar à tela (0)"><span data-ico="ajustar"></span></button>
+          <button id="z-centro" type="button" aria-label="Centralizar na seleção" title="Centralizar (c)"><span data-ico="mira"></span></button>
+          <button id="z-reset" type="button" aria-label="Redefinir a visão" title="Redefinir a visão (r)"><span data-ico="redefinir"></span></button>
+          <hr>
+          <button id="reorganizar" type="button" aria-label="Reorganizar o layout" title="Recalcula o layout"><span data-ico="rede"></span></button>
+          <button id="z-mais-acoes" type="button" class="so-movel" aria-expanded="false" aria-label="Mais controles do grafo" title="Mais controles"><span data-ico="reticencias"></span></button>
+        </div>
+        <div id="toolbar" class="flutuante" role="toolbar" aria-label="Ações do elemento selecionado" hidden></div>
+        <div id="dica" class="flutuante" role="tooltip" hidden></div>
+      </div>
+      <footer id="status" aria-label="Barra de status"></footer>
+    </div>
+    <aside id="painel" aria-label="Inspector">
+      <div class="alca" id="alca-painel" role="separator" aria-orientation="vertical" aria-label="Redimensionar inspector" aria-valuemin="280" aria-valuemax="640" aria-valuenow="380" tabindex="0"></div>
+      <div id="abas-painel" class="abas-painel" role="tablist" aria-label="Painel" hidden>
+        <button type="button" role="tab" id="tab-inspector" aria-controls="painel-inspector" aria-selected="false" tabindex="-1">Inspector</button>
+        <button type="button" role="tab" id="tab-canvas" aria-controls="leitor" aria-selected="true">Canvas</button>
+      </div>
+      <div id="painel-inspector" role="tabpanel" aria-labelledby="tab-inspector">
+        <div class="folha-topo so-movel-bloco" data-folha-topo="painel">
+          <span class="alca-folha" aria-hidden="true"></span>
+          <strong class="folha-titulo">Detalhes</strong>
+          <button type="button" class="folha-altura icone fantasma" aria-label="Expandir a folha" title="Expandir"><span data-ico="expandir"></span></button>
+          <button type="button" class="folha-fechar icone fantasma" aria-label="Fechar e voltar ao grafo" title="Fechar"><span data-ico="fechar"></span></button>
+        </div>
+        <section id="mudancas" aria-labelledby="mud-titulo" hidden></section>
+        <div id="modo"></div>
+        <div id="detalhes"><p class="vazio">Selecione um nó ou uma relação para ver os detalhes.</p></div>
+      </div>
+      <section id="leitor" role="tabpanel" aria-labelledby="tab-canvas" hidden>
+        <div class="leitor-barra">
+          <button id="leitor-voltar" type="button" class="icone fantasma so-movel" aria-label="Voltar ao grafo" title="Voltar ao grafo"><span data-ico="voltar"></span></button>
+          <span data-ico="documento"></span><strong id="leitor-titulo" class="leitor-titulo"></strong>
+          <button id="leitor-enquadrar" type="button" class="icone fantasma" aria-label="Enquadrar nós do canvas no grafo" title="Enquadrar nós do canvas"><span data-ico="ajustar"></span></button>
+          <span id="leitor-exportar-lugar"></span>
+          <span class="leitor-mais so-movel-bloco">
+            <button id="leitor-mais" type="button" class="icone fantasma" aria-haspopup="menu" aria-expanded="false" aria-controls="leitor-mais-menu" aria-label="Mais ações do canvas" title="Mais"><span data-ico="reticencias"></span></button>
+            <span id="leitor-mais-menu" role="menu" aria-label="Mais ações do canvas" hidden>
+              <button type="button" role="menuitem" data-leitor-mais="enquadrar"><span data-ico="ajustar"></span>Enquadrar nós no grafo</button>
+              <button type="button" role="menuitem" data-leitor-mais="avulso"><span data-ico="expandir"></span>Abrir em aba avulsa</button>
+            </span>
+          </span>
+          <a id="leitor-avulso" class="icone fantasma botao-link" target="_blank" rel="noopener" aria-label="Abrir o canvas em uma aba avulsa" title="Abrir avulso"><span data-ico="expandir"></span></a>
+          <button id="leitor-fechar" type="button" class="icone fantasma" aria-label="Fechar o canvas" title="Fechar o canvas"><span data-ico="fechar"></span></button>
+        </div>
+        <iframe id="leitor-quadro" title="Canvas" loading="eager"></iframe>
+      </section>
+    </aside>
+  </main>
+  <div id="veu-movel" hidden></div>
+  <section id="trilha-condutor" aria-labelledby="trilha-titulo" aria-live="polite" hidden>
+    <div class="trilha-condutor-cab">
+      <div><small id="trilha-contexto"></small><h2 id="trilha-titulo"></h2></div>
+      <button id="trilha-fechar" class="icone fantasma" type="button" aria-label="Fechar condutor da trilha" title="Fechar"><span data-ico="fechar"></span></button>
+    </div>
+    <p id="trilha-porque"></p>
+    <p id="trilha-intro" hidden></p>
+    <p id="trilha-desatualizada" class="trilha-aviso" hidden></p>
+    <div class="trilha-condutor-acoes">
+      <button id="trilha-introducao" type="button">Introdução</button>
+      <button id="trilha-anterior" type="button">Anterior</button>
+      <span id="trilha-progresso"></span>
+      <button id="trilha-abrir-passo" type="button">Abrir passo</button>
+      <button id="trilha-proximo" type="button">Próximo</button>
+    </div>
+  </section>
+  <div id="previa" role="region" aria-label="Nó selecionado" hidden>
+    <span class="alca-folha" aria-hidden="true"></span>
+    <div class="previa-linha">
+      <span id="previa-ico" aria-hidden="true"></span>
+      <div class="previa-txt"><strong id="previa-titulo"></strong><small id="previa-meta"></small></div>
+      <button id="previa-canvas" type="button" hidden>Canvas</button>
+      <button id="previa-detalhes" type="button">Detalhes</button>
+    </div>
+    <div id="previa-acoes" role="toolbar" aria-label="Ações do elemento selecionado"></div>
+  </div>
+  <div id="aviso-movel" role="status" hidden><span class="txt"></span><button type="button" class="acao" hidden></button></div>
+  <nav id="nav-movel" aria-label="Navegação" hidden>
+    <a id="nav-inicio" href="./"><span data-ico="mapa"></span><span>Início</span></a>
+    <button type="button" data-folha="grafo" aria-current="true"><span data-ico="rede"></span><span>Grafo</span></button>
+    <button type="button" data-folha="filtros" aria-expanded="false"><span data-ico="filtro"></span><span>Explorar</span></button>
+    <button type="button" data-folha="painel" aria-expanded="false"><span data-ico="painel"></span><span>Detalhes</span></button>
+    <button type="button" data-folha="canvas" aria-expanded="false" hidden><span data-ico="documento"></span><span>Canvas</span></button>
+    <a href="tarefa.html"><span data-ico="confere"></span><span>Tarefas</span></a>
+    <a id="nav-changes" href="changes.html"><span data-ico="garfo"></span><span>Changes</span></a>
+  </nav>
+  <div id="anuncio" class="vh" aria-live="polite" aria-atomic="true"></div>
+  <dialog id="palette" aria-label="Paleta de comandos">
+    <div class="entrada"><span data-ico="comando"></span>
+      <input id="palette-q" type="text" enterkeyhint="search" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palette-lista" aria-autocomplete="list"
+        aria-label="Buscar nós, canvases, ações, modos e layouts" placeholder="Buscar nós e canvases… ou > para ações, modos e layouts" autocomplete="off">
+      <button id="palette-cancelar" type="button" class="fantasma so-movel">Cancelar</button></div>
+    <ul id="palette-lista" role="listbox" aria-label="Resultados"></ul>
+    <div class="rodape"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> escolher</span><span><kbd>Esc</kbd> fechar</span><span><kbd>&gt;</kbd> só ações</span></div>
+  </dialog>
+  <dialog id="menu-no" aria-labelledby="menu-no-titulo">
+    <div class="cab"><span id="menu-no-ico" aria-hidden="true"></span><div class="tit"><strong id="menu-no-titulo"></strong><small id="menu-no-meta"></small></div></div>
+    <div id="menu-no-lista" role="group" aria-label="Ações do nó"></div>
+    <button id="menu-no-cancelar" type="button" class="fantasma">Cancelar</button>
+  </dialog>
+  <dialog id="ajuda" aria-labelledby="ajuda-titulo">
+    <div class="cab"><h2 id="ajuda-titulo">Atalhos e gestos</h2><button id="ajuda-fechar" class="icone fantasma" type="button" aria-label="Fechar"><span data-ico="fechar"></span></button></div>
+    <div class="corpo" id="ajuda-corpo" tabindex="0" role="region" aria-label="Lista de atalhos e gestos"></div>
+  </dialog>
+  <script src="vendor/cytoscape.min.js"></script>
+  <script src="vendor/marked.umd.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="busca.js"></script>
+  <script src="exploracao.js"></script>
+  <script src="grupos.js"></script>
+  <script src="tema.js"></script>
+  <script src="lentes.js"></script>
+  <script src="mudancas.js"></script>
+  <script src="graficos.js"></script>
+  <script src="estado.js"></script>
+  <script src="movimento.js"></script>
+  <script src="dados.js"></script>
+  <script src="rotulos.js"></script>
+  <script src="render.js"></script>
+  <script src="fundo.js"></script>
+  <script src="fontes.js"></script>
+<script src="painel.js"></script>
+  <script src="ui.js"></script>
+  <script src="comandos.js"></script>
+  <script src="palette.js"></script>
+  <script src="minimapa.js"></script>
+  <script src="toolbar.js"></script>
+  <script src="leitor/exportar.js"></script>
+  <script src="espaco.js"></script>
+  <script src="trilhas.js"></script>
+  <script src="movel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

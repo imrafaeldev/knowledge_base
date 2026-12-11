@@ -1,0 +1,64 @@
+/* Painel local de configuração dos harnesses (kg:config). Autossuficiente: servido só pelo servidor do painel. */
+:root {
+  --sup-0: #0a0e15; --sup-1: #111826; --sup-2: #18202f; --texto: #e8edf6; --texto-2: #b4bfd1; --texto-3: #8e9bb0;
+  --borda: #273247; --borda-forte: #52617c; --acento: #6aa1ff; --sobre-acento: #071022; --ok: #5ccf8b;
+  --atencao: #f0b94d; --perigo: #ff8087; --raio: 8px; color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --sup-0: #f6f4ef; --sup-1: #ffffff; --sup-2: #efece5; --texto: #1c2230; --texto-2: #434c5e; --texto-3: #5b6475;
+    --borda: #dcd7cc; --borda-forte: #8d8778; --acento: #1d56c4; --sobre-acento: #ffffff; --ok: #1b6b3f;
+    --atencao: #7a5200; --perigo: #a61b2b; color-scheme: light;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sup-0); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.cf-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--borda); }
+h1 { margin: 0; font-size: 22px; }
+h2 { margin: 24px 0 8px; font-size: 17px; }
+main { max-width: 980px; margin: 0 auto; padding: 16px 24px 64px; }
+.cf-meta { margin: 4px 0 0; color: var(--texto-3); font-size: 13px; overflow-wrap: anywhere; }
+button, select, input[type=text] {
+  min-height: 40px; padding: 0 12px; font: inherit; color: var(--texto); background: var(--sup-2);
+  border: 1px solid var(--borda-forte); border-radius: var(--raio);
+}
+button { cursor: pointer; }
+button.primario { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+#cf-status { min-height: 1.5em; margin: 0 0 12px; color: var(--texto-2); }
+#cf-status[data-tipo=erro] { color: var(--perigo); }
+#cf-status[data-tipo=ok] { color: var(--ok); }
+#cf-abas { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); overflow-x: auto; }
+#cf-abas button { border-radius: var(--raio) var(--raio) 0 0; border-bottom: 3px solid transparent; background: transparent; border-color: transparent; white-space: nowrap; }
+#cf-abas button[aria-selected=true] { background: var(--sup-1); border-bottom-color: var(--acento); font-weight: 600; }
+.cf-cartao { margin-top: 16px; padding: 16px; background: var(--sup-1); border: 1px solid var(--borda); border-radius: var(--raio); }
+.cf-papel { display: grid; grid-template-columns: 140px repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; margin: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--borda); min-width: 0; }
+.cf-papel:first-of-type { border-top: 0; }
+.cf-papel legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+.cf-nome { align-self: center; }
+.cf-nome strong { display: block; }
+.cf-nome small { color: var(--texto-3); }
+.cf-campo { display: grid; gap: 4px; min-width: 0; }
+.cf-campo label { color: var(--texto-2); font-size: 12px; }
+.cf-campo select, .cf-campo input { width: 100%; min-width: 0; }
+.cf-erro { grid-column: 2 / -1; margin: 0; color: var(--perigo); font-size: 13px; }
+[aria-invalid=true] { border-color: var(--perigo); }
+.cf-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+.cf-opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.cf-opcao input { width: 18px; height: 18px; accent-color: var(--acento); }
+.cf-lista { margin: 8px 0 0; padding-left: 20px; color: var(--texto-2); font-size: 13px; overflow-wrap: anywhere; }
+.cf-avisos { border-left: 4px solid var(--atencao); }
+.cf-arquivo { margin: 8px 0 0; }
+.cf-arquivo summary { cursor: pointer; min-height: 32px; overflow-wrap: anywhere; }
+.cf-acao { display: inline-block; min-width: 84px; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+.cf-acao.conflito { color: var(--perigo); }
+.cf-acao.criar { color: var(--ok); }
+.cf-acao.atualizar { color: var(--atencao); }
+pre { margin: 8px 0 0; padding: 12px; max-height: 280px; overflow: auto; background: var(--sup-0); border: 1px solid var(--borda); border-radius: var(--raio); font-size: 12px; }
+@media (max-width: 720px) {
+  .cf-papel { grid-template-columns: minmax(0, 1fr); }
+  .cf-erro { grid-column: 1; }
+  .cf-topo, main { padding-left: 16px; padding-right: 16px; }
+  button, select, input[type=text] { min-height: 44px; }
+}

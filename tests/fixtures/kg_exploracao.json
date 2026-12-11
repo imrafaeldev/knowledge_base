@@ -1,0 +1,3048 @@
+{
+  "agora": "2026-01-10T00:00:00Z",
+  "grafo": {
+    "versaoEsquema": 1,
+    "geradoEm": null,
+    "nos": [
+      {
+        "id": "conceito:hub-central",
+        "tipo": "conceito",
+        "titulo": "Hub central da plataforma",
+        "resumo": "Resumo de Hub central da plataforma",
+        "tags": [
+          "plataforma"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 3,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "conceito:titulo-longo",
+        "tipo": "conceito",
+        "titulo": "Um título extremamente longo para verificar o truncamento com reticências e a dica completa ",
+        "resumo": "Resumo de Um título extremamente longo para verifi",
+        "tags": [
+          "especial"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "conhecimento"
+      },
+      {
+        "id": "conceito:titulo-malicioso",
+        "tipo": "conceito",
+        "titulo": "<img src=x onerror=alert(1)> Perigo",
+        "resumo": "Resumo de <img src=x onerror=alert(1)> Perigo",
+        "tags": [
+          "especial"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "decisao:usar-kafka",
+        "tipo": "decisao",
+        "titulo": "Usar Kafka para eventos",
+        "resumo": "Resumo de Usar Kafka para eventos",
+        "tags": [
+          "eventos"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "conhecimento"
+      },
+      {
+        "id": "endpoint:legado",
+        "tipo": "endpoint",
+        "titulo": "GET /legado",
+        "resumo": "Resumo de GET /legado",
+        "tags": [
+          "carteira"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "obsoleto",
+          "historico": []
+        },
+        "dominio": "plataforma"
+      },
+      {
+        "id": "endpoint:post-withdraw",
+        "tipo": "endpoint",
+        "titulo": "POST /v1/withdraw",
+        "resumo": "Resumo de POST /v1/withdraw",
+        "tags": [
+          "carteira"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      },
+      {
+        "id": "evento:bonus-granted",
+        "tipo": "evento",
+        "titulo": "bonus.granted",
+        "resumo": "Resumo de bonus.granted",
+        "tags": [
+          "bonus"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-bonus",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      },
+      {
+        "id": "evento:wallet-debited",
+        "tipo": "evento",
+        "titulo": "wallet.debited",
+        "resumo": "Resumo de wallet.debited",
+        "tags": [
+          "carteira"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      },
+      {
+        "id": "modulo:folha-00",
+        "tipo": "modulo",
+        "titulo": "Folha 00",
+        "resumo": "Resumo de Folha 00",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-01",
+        "tipo": "modulo",
+        "titulo": "Folha 01",
+        "resumo": "Resumo de Folha 01",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-02",
+        "tipo": "modulo",
+        "titulo": "Folha 02",
+        "resumo": "Resumo de Folha 02",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-03",
+        "tipo": "modulo",
+        "titulo": "Folha 03",
+        "resumo": "Resumo de Folha 03",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-04",
+        "tipo": "modulo",
+        "titulo": "Folha 04",
+        "resumo": "Resumo de Folha 04",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-05",
+        "tipo": "modulo",
+        "titulo": "Folha 05",
+        "resumo": "Resumo de Folha 05",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-06",
+        "tipo": "modulo",
+        "titulo": "Folha 06",
+        "resumo": "Resumo de Folha 06",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-07",
+        "tipo": "modulo",
+        "titulo": "Folha 07",
+        "resumo": "Resumo de Folha 07",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-08",
+        "tipo": "modulo",
+        "titulo": "Folha 08",
+        "resumo": "Resumo de Folha 08",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-09",
+        "tipo": "modulo",
+        "titulo": "Folha 09",
+        "resumo": "Resumo de Folha 09",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-10",
+        "tipo": "modulo",
+        "titulo": "Folha 10",
+        "resumo": "Resumo de Folha 10",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-11",
+        "tipo": "modulo",
+        "titulo": "Folha 11",
+        "resumo": "Resumo de Folha 11",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-12",
+        "tipo": "modulo",
+        "titulo": "Folha 12",
+        "resumo": "Resumo de Folha 12",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-13",
+        "tipo": "modulo",
+        "titulo": "Folha 13",
+        "resumo": "Resumo de Folha 13",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-14",
+        "tipo": "modulo",
+        "titulo": "Folha 14",
+        "resumo": "Resumo de Folha 14",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-15",
+        "tipo": "modulo",
+        "titulo": "Folha 15",
+        "resumo": "Resumo de Folha 15",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-16",
+        "tipo": "modulo",
+        "titulo": "Folha 16",
+        "resumo": "Resumo de Folha 16",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-17",
+        "tipo": "modulo",
+        "titulo": "Folha 17",
+        "resumo": "Resumo de Folha 17",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-18",
+        "tipo": "modulo",
+        "titulo": "Folha 18",
+        "resumo": "Resumo de Folha 18",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-19",
+        "tipo": "modulo",
+        "titulo": "Folha 19",
+        "resumo": "Resumo de Folha 19",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-20",
+        "tipo": "modulo",
+        "titulo": "Folha 20",
+        "resumo": "Resumo de Folha 20",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-21",
+        "tipo": "modulo",
+        "titulo": "Folha 21",
+        "resumo": "Resumo de Folha 21",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-22",
+        "tipo": "modulo",
+        "titulo": "Folha 22",
+        "resumo": "Resumo de Folha 22",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-23",
+        "tipo": "modulo",
+        "titulo": "Folha 23",
+        "resumo": "Resumo de Folha 23",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-24",
+        "tipo": "modulo",
+        "titulo": "Folha 24",
+        "resumo": "Resumo de Folha 24",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-25",
+        "tipo": "modulo",
+        "titulo": "Folha 25",
+        "resumo": "Resumo de Folha 25",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-26",
+        "tipo": "modulo",
+        "titulo": "Folha 26",
+        "resumo": "Resumo de Folha 26",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-27",
+        "tipo": "modulo",
+        "titulo": "Folha 27",
+        "resumo": "Resumo de Folha 27",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-28",
+        "tipo": "modulo",
+        "titulo": "Folha 28",
+        "resumo": "Resumo de Folha 28",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-29",
+        "tipo": "modulo",
+        "titulo": "Folha 29",
+        "resumo": "Resumo de Folha 29",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-30",
+        "tipo": "modulo",
+        "titulo": "Folha 30",
+        "resumo": "Resumo de Folha 30",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-31",
+        "tipo": "modulo",
+        "titulo": "Folha 31",
+        "resumo": "Resumo de Folha 31",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-32",
+        "tipo": "modulo",
+        "titulo": "Folha 32",
+        "resumo": "Resumo de Folha 32",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-33",
+        "tipo": "modulo",
+        "titulo": "Folha 33",
+        "resumo": "Resumo de Folha 33",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-commons",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-34",
+        "tipo": "modulo",
+        "titulo": "Folha 34",
+        "resumo": "Resumo de Folha 34",
+        "tags": [
+          "folha"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:ledger",
+        "tipo": "modulo",
+        "titulo": "Módulo ledger",
+        "resumo": "Resumo de Módulo ledger",
+        "tags": [
+          "carteira"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      },
+      {
+        "id": "pesquisa:kafka-docs",
+        "tipo": "pesquisa",
+        "titulo": "Documentação do Kafka",
+        "resumo": "Resumo de Documentação do Kafka",
+        "tags": [
+          "eventos"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "conhecimento"
+      },
+      {
+        "id": "regra-negocio:saque-exige-kyc",
+        "tipo": "regra-negocio",
+        "titulo": "Saque exige KYC aprovado",
+        "resumo": "Resumo de Saque exige KYC aprovado",
+        "tags": [
+          "carteira",
+          "kyc"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2025-12-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "detalhes": "Validar `kyc` antes do saque.",
+        "dominio": "carteira"
+      },
+      {
+        "id": "servico:contra-a",
+        "tipo": "servico",
+        "titulo": "contra-a",
+        "resumo": "Resumo de contra-a",
+        "tags": [
+          "contra"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "infraestrutura"
+      },
+      {
+        "id": "servico:contra-b",
+        "tipo": "servico",
+        "titulo": "contra-b",
+        "resumo": "Resumo de contra-b",
+        "tags": [
+          "contra"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "infraestrutura"
+      },
+      {
+        "id": "servico:dep-a",
+        "tipo": "servico",
+        "titulo": "dep-a",
+        "resumo": "Resumo de dep-a",
+        "tags": [
+          "cadeia"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-payment",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "plataforma"
+      },
+      {
+        "id": "servico:dep-b",
+        "tipo": "servico",
+        "titulo": "dep-b",
+        "resumo": "Resumo de dep-b",
+        "tags": [
+          "cadeia"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-payment",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "plataforma"
+      },
+      {
+        "id": "servico:dep-c",
+        "tipo": "servico",
+        "titulo": "dep-c",
+        "resumo": "Resumo de dep-c",
+        "tags": [
+          "cadeia"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-payment",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "plataforma"
+      },
+      {
+        "id": "servico:dep-d",
+        "tipo": "servico",
+        "titulo": "dep-d",
+        "resumo": "Resumo de dep-d",
+        "tags": [
+          "cadeia"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-payment",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "plataforma"
+      },
+      {
+        "id": "servico:enginex-bonus",
+        "tipo": "servico",
+        "titulo": "enginex-bonus",
+        "resumo": "Resumo de enginex-bonus",
+        "tags": [
+          "bonus"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-bonus",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      },
+      {
+        "id": "servico:enginex-wallet",
+        "tipo": "servico",
+        "titulo": "enginex-wallet",
+        "resumo": "Resumo de enginex-wallet",
+        "tags": [
+          "carteira",
+          "pagamentos"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 3,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      },
+      {
+        "id": "servico:isolado-x",
+        "tipo": "servico",
+        "titulo": "isolado-x",
+        "resumo": "Resumo de isolado-x",
+        "tags": [
+          "isolado"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:isolado-y",
+        "tipo": "servico",
+        "titulo": "isolado-y",
+        "resumo": "Resumo de isolado-y",
+        "tags": [
+          "isolado"
+        ],
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:wallet-v2",
+        "tipo": "servico",
+        "titulo": "wallet v2",
+        "resumo": "Resumo de wallet v2",
+        "tags": [
+          "carteira"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      },
+      {
+        "id": "tabela:wallet-ledger",
+        "tipo": "tabela",
+        "titulo": "wallet_ledger",
+        "resumo": "Resumo de wallet_ledger",
+        "tags": [
+          "carteira"
+        ],
+        "fontes": [
+          {
+            "tipo": "codigo",
+            "repo": "enginex-wallet",
+            "caminho": "src/x.go",
+            "hash": "sha256:fixture"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        },
+        "dominio": "carteira"
+      }
+    ],
+    "arestas": [
+      {
+        "id": "conceito:titulo-longo|relacionado-a|servico:enginex-wallet",
+        "origem": "conceito:titulo-longo",
+        "destino": "servico:enginex-wallet",
+        "tipo": "relacionado-a",
+        "descricao": "relacionado-a entre conceito:titulo-longo e servico:enginex-wallet",
+        "proximidade": 0.4,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "conceito:titulo-malicioso|relacionado-a|servico:enginex-wallet",
+        "origem": "conceito:titulo-malicioso",
+        "destino": "servico:enginex-wallet",
+        "tipo": "relacionado-a",
+        "descricao": "relacionado-a entre conceito:titulo-malicioso e servico:enginex-wallet",
+        "proximidade": 0.4,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "decisao:usar-kafka|documentado-em|pesquisa:kafka-docs",
+        "origem": "decisao:usar-kafka",
+        "destino": "pesquisa:kafka-docs",
+        "tipo": "documentado-em",
+        "descricao": "documentado-em entre decisao:usar-kafka e pesquisa:kafka-docs",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-00|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-00",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-00 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-01|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-01",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-01 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-02|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-02",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-02 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-03|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-03",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-03 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-04|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-04",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-04 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-05|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-05",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-05 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-06|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-06",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-06 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-07|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-07",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-07 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-08|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-08",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-08 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-09|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-09",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-09 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-10|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-10",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-10 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-11|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-11",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-11 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-12|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-12",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-12 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-13|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-13",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-13 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-14|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-14",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-14 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-15|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-15",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-15 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-16|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-16",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-16 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-17|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-17",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-17 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-18|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-18",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-18 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-19|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-19",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-19 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-20|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-20",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-20 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-21|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-21",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-21 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-22|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-22",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-22 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-23|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-23",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-23 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-24|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-24",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-24 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-25|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-25",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-25 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-26|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-26",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-26 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-27|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-27",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-27 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-28|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-28",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-28 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-29|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-29",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-29 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-30|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-30",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-30 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-31|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-31",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-31 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-32|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-32",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-32 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-33|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-33",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-33 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:folha-34|parte-de|conceito:hub-central",
+        "origem": "modulo:folha-34",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre modulo:folha-34 e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "modulo:ledger|implementa|servico:enginex-wallet",
+        "origem": "modulo:ledger",
+        "destino": "servico:enginex-wallet",
+        "tipo": "implementa",
+        "descricao": "implementa entre modulo:ledger e servico:enginex-wallet",
+        "proximidade": 0.8,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:contra-a|chama|servico:contra-b",
+        "origem": "servico:contra-a",
+        "destino": "servico:contra-b",
+        "tipo": "chama",
+        "descricao": "chama entre servico:contra-a e servico:contra-b",
+        "proximidade": 0.7,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:dep-a|depende-de|servico:dep-b",
+        "origem": "servico:dep-a",
+        "destino": "servico:dep-b",
+        "tipo": "depende-de",
+        "descricao": "depende-de entre servico:dep-a e servico:dep-b",
+        "proximidade": 0.8,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:dep-b|depende-de|servico:dep-c",
+        "origem": "servico:dep-b",
+        "destino": "servico:dep-c",
+        "tipo": "depende-de",
+        "descricao": "depende-de entre servico:dep-b e servico:dep-c",
+        "proximidade": 0.8,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:dep-b|depende-de|servico:enginex-wallet",
+        "origem": "servico:dep-b",
+        "destino": "servico:enginex-wallet",
+        "tipo": "depende-de",
+        "descricao": "depende-de entre servico:dep-b e servico:enginex-wallet",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:dep-c|depende-de|servico:dep-a",
+        "origem": "servico:dep-c",
+        "destino": "servico:dep-a",
+        "tipo": "depende-de",
+        "descricao": "depende-de entre servico:dep-c e servico:dep-a",
+        "proximidade": 0.8,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:dep-d|chama|servico:dep-a",
+        "origem": "servico:dep-d",
+        "destino": "servico:dep-a",
+        "tipo": "chama",
+        "descricao": "chama entre servico:dep-d e servico:dep-a",
+        "proximidade": 0.8,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:dep-d|chama|servico:enginex-bonus",
+        "origem": "servico:dep-d",
+        "destino": "servico:enginex-bonus",
+        "tipo": "chama",
+        "descricao": "dep-d chama bonus (suspeita)",
+        "proximidade": 0.6,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "suspeito",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-bonus|parte-de|conceito:hub-central",
+        "origem": "servico:enginex-bonus",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre servico:enginex-bonus e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-bonus|publica|evento:bonus-granted",
+        "origem": "servico:enginex-bonus",
+        "destino": "evento:bonus-granted",
+        "tipo": "publica",
+        "descricao": "publica entre servico:enginex-bonus e evento:bonus-granted",
+        "proximidade": 0.9,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-bonus|relacionado-a|servico:enginex-wallet",
+        "origem": "servico:enginex-bonus",
+        "destino": "servico:enginex-wallet",
+        "tipo": "relacionado-a",
+        "descricao": "relacionado-a entre servico:enginex-bonus e servico:enginex-wallet",
+        "proximidade": 0.3,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|aplica-regra|regra-negocio:saque-exige-kyc",
+        "origem": "servico:enginex-wallet",
+        "destino": "regra-negocio:saque-exige-kyc",
+        "tipo": "aplica-regra",
+        "descricao": "aplica-regra entre servico:enginex-wallet e regra-negocio:saque-exige-kyc",
+        "proximidade": 0.9,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|consome|evento:bonus-granted",
+        "origem": "servico:enginex-wallet",
+        "destino": "evento:bonus-granted",
+        "tipo": "consome",
+        "descricao": "consome entre servico:enginex-wallet e evento:bonus-granted",
+        "proximidade": 0.7,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|decidido-por|decisao:usar-kafka",
+        "origem": "servico:enginex-wallet",
+        "destino": "decisao:usar-kafka",
+        "tipo": "decidido-por",
+        "descricao": "decidido-por entre servico:enginex-wallet e decisao:usar-kafka",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|expoe|endpoint:legado",
+        "origem": "servico:enginex-wallet",
+        "destino": "endpoint:legado",
+        "tipo": "expoe",
+        "descricao": "expoe entre servico:enginex-wallet e endpoint:legado",
+        "proximidade": 0.4,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "obsoleto",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|expoe|endpoint:post-withdraw",
+        "origem": "servico:enginex-wallet",
+        "destino": "endpoint:post-withdraw",
+        "tipo": "expoe",
+        "descricao": "expoe entre servico:enginex-wallet e endpoint:post-withdraw",
+        "proximidade": 0.8,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|parte-de|conceito:hub-central",
+        "origem": "servico:enginex-wallet",
+        "destino": "conceito:hub-central",
+        "tipo": "parte-de",
+        "descricao": "parte-de entre servico:enginex-wallet e conceito:hub-central",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|persiste-em|tabela:wallet-ledger",
+        "origem": "servico:enginex-wallet",
+        "destino": "tabela:wallet-ledger",
+        "tipo": "persiste-em",
+        "descricao": "persiste-em entre servico:enginex-wallet e tabela:wallet-ledger",
+        "proximidade": 0.9,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:enginex-wallet|publica|evento:wallet-debited",
+        "origem": "servico:enginex-wallet",
+        "destino": "evento:wallet-debited",
+        "tipo": "publica",
+        "descricao": "publica entre servico:enginex-wallet e evento:wallet-debited",
+        "proximidade": 0.9,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:isolado-x|relacionado-a|servico:isolado-y",
+        "origem": "servico:isolado-x",
+        "destino": "servico:isolado-y",
+        "tipo": "relacionado-a",
+        "descricao": "relacionado-a entre servico:isolado-x e servico:isolado-y",
+        "proximidade": 0.5,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      },
+      {
+        "id": "servico:wallet-v2|substitui|servico:enginex-wallet",
+        "origem": "servico:wallet-v2",
+        "destino": "servico:enginex-wallet",
+        "tipo": "substitui",
+        "descricao": "substitui entre servico:wallet-v2 e servico:enginex-wallet",
+        "proximidade": 0.3,
+        "fontes": [
+          {
+            "tipo": "conversa",
+            "referencia": "fixture",
+            "em": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "ciclo": {
+          "criadoEm": "2026-01-01T00:00:00Z",
+          "validadoEm": "2026-01-01T00:00:00Z",
+          "proximaRevisao": "2026-06-01T00:00:00Z",
+          "nivel": 1,
+          "sequenciaEstavel": 0,
+          "revisoes": 0,
+          "status": "ativo",
+          "historico": []
+        }
+      }
+    ]
+  }
+}

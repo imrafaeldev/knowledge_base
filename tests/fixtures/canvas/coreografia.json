@@ -1,0 +1,277 @@
+{
+ "versao": 1,
+ "titulo": "Pedido coreografado",
+ "blocos": [
+  {
+   "id": "intro",
+   "tipo": "markdown",
+   "texto": "Um pedido atravessa o sistema; o roteiro aproxima, oculta e comenta partes do diagrama."
+  },
+  {
+   "id": "pedido",
+   "tipo": "diagrama",
+   "titulo": "Fluxo do pedido",
+   "direcao": "LR",
+   "nos": [
+    {
+     "id": "cli",
+     "rotulo": "Cliente",
+     "natureza": "ator"
+    },
+    {
+     "id": "api",
+     "rotulo": "API de pedidos"
+    },
+    {
+     "id": "fila",
+     "rotulo": "Fila de eventos",
+     "natureza": "infra"
+    },
+    {
+     "id": "est",
+     "rotulo": "Estoque"
+    },
+    {
+     "id": "pag",
+     "rotulo": "Pagamento"
+    },
+    {
+     "id": "legado",
+     "rotulo": "Integração legada",
+     "procedencia": "hipotetico"
+    }
+   ],
+   "arestas": [
+    {
+     "de": "cli",
+     "para": "api",
+     "rotulo": "POST /pedidos"
+    },
+    {
+     "de": "api",
+     "para": "fila",
+     "rotulo": "pedido criado"
+    },
+    {
+     "de": "fila",
+     "para": "est",
+     "rotulo": "reservar"
+    },
+    {
+     "de": "fila",
+     "para": "pag",
+     "rotulo": "cobrar"
+    },
+    {
+     "id": "sinc",
+     "de": "api",
+     "para": "legado",
+     "rotulo": "cópia síncrona"
+    }
+   ]
+  }
+ ],
+ "roteiro": {
+  "cenas": [
+   {
+    "id": "pedido",
+    "titulo": "Um pedido",
+    "passos": [
+     {
+      "id": "q1",
+      "explicacao": "Visão geral: a integração legada sai de cena.",
+      "operacoes": [
+       {
+        "op": "ocultar",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "legado"
+        },
+        "transicao": "fade",
+        "duracao_ms": 300
+       },
+       {
+        "op": "comentar",
+        "id": "c-api",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "api"
+        },
+        "texto": "Ponto de entrada <script>alert(1)</script>",
+        "transicao": "fade"
+       }
+      ]
+     },
+     {
+      "id": "q2",
+      "explicacao": "Aproxima a API e a fila.",
+      "operacoes": [
+       {
+        "op": "enquadrar",
+        "alvos": [
+         {
+          "bloco": "pedido",
+          "no": "api"
+         },
+         {
+          "bloco": "pedido",
+          "no": "fila"
+         }
+        ],
+        "duracao_ms": 600
+       },
+       {
+        "op": "ocultar",
+        "alvo": {
+         "bloco": "pedido",
+         "aresta": "cli->api"
+        }
+       },
+       {
+        "op": "focar",
+        "alvo": {
+         "bloco": "pedido",
+         "aresta": "api->fila"
+        }
+       }
+      ]
+     },
+     {
+      "id": "q3",
+      "explicacao": "A fila distribui o pedido.",
+      "operacoes": [
+       {
+        "op": "remover-comentario",
+        "id": "c-api",
+        "transicao": "fade",
+        "duracao_ms": 500
+       },
+       {
+        "op": "comentar",
+        "id": "c-fila",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "fila"
+        },
+        "texto": "Entrega pelo menos uma vez."
+       },
+       {
+        "op": "ramificar",
+        "opcoes": [
+         {
+          "rotulo": "Estoque",
+          "passo": "q4"
+         },
+         {
+          "rotulo": "Pagamento",
+          "passo": "q5"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "q4",
+      "explicacao": "Ramo do estoque.",
+      "operacoes": [
+       {
+        "op": "enquadrar",
+        "alvos": [
+         {
+          "bloco": "pedido",
+          "no": "fila"
+         },
+         {
+          "bloco": "pedido",
+          "no": "est"
+         }
+        ]
+       },
+       {
+        "op": "ocultar",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "api"
+        },
+        "transicao": "fade"
+       },
+       {
+        "op": "comentar",
+        "id": "c-est",
+        "alvo": {
+         "bloco": "pedido",
+         "aresta": "fila->est"
+        },
+        "texto": "Reserva idempotente."
+       }
+      ]
+     },
+     {
+      "id": "q5",
+      "explicacao": "Ramo do pagamento.",
+      "operacoes": [
+       {
+        "op": "ocultar",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "fila"
+        },
+        "transicao": "fade",
+        "duracao_ms": 2000
+       },
+       {
+        "op": "comentar",
+        "id": "c-pag",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "pag"
+        },
+        "texto": "Cobrança assíncrona.",
+        "transicao": "fade"
+       },
+       {
+        "op": "enquadrar",
+        "alvos": [
+         {
+          "bloco": "pedido",
+          "no": "pag"
+         }
+        ],
+        "duracao_ms": 1200
+       }
+      ]
+     },
+     {
+      "id": "q6",
+      "explicacao": "Volta ao todo.",
+      "operacoes": [
+       {
+        "op": "enquadrar-tudo",
+        "bloco": "pedido"
+       },
+       {
+        "op": "revelar",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "api"
+        },
+        "transicao": "fade"
+       },
+       {
+        "op": "revelar",
+        "alvo": {
+         "bloco": "pedido",
+         "no": "legado"
+        }
+       },
+       {
+        "op": "remover-comentario",
+        "id": "c-fila"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

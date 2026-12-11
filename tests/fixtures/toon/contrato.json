@@ -1,0 +1,60 @@
+{
+  "esquema": 1,
+  "id": "limite-saque",
+  "titulo": "Limite de saque",
+  "objetivo": "Recusar saques acima do limite diário.",
+  "escopo": [
+    "serviço de saque"
+  ],
+  "naoObjetivos": [
+    "limite mensal"
+  ],
+  "design": "Linha um\nDois: \"aspas\" \\ e\ttab\n- item",
+  "dependencias": [],
+  "decisoes": [
+    {
+      "id": "dec1",
+      "titulo": "Validar no serviço",
+      "texto": "A regra fica no domínio."
+    }
+  ],
+  "deltas": [
+    {
+      "id": "d1",
+      "capacidade": "saque/limite",
+      "operacao": "adicionar",
+      "requisito": "limite-diario",
+      "nome": "Limite diário",
+      "conteudo": {
+        "enunciado": "O sistema DEVE recusar saques acima do limite diário.",
+        "cenarios": [
+          {
+            "id": "acima-do-limite",
+            "nome": "Acima do limite",
+            "obrigatorio": true,
+            "passos": [
+              "WHEN o saque passa do limite diário",
+              "THEN o saque é recusado"
+            ]
+          }
+        ],
+        "nos": [],
+        "fontes": [],
+        "depende": []
+      }
+    }
+  ],
+  "tarefas": [
+    {
+      "id": "1.1",
+      "titulo": "Validar o limite no serviço",
+      "obrigatoria": true,
+      "depende": [],
+      "cenarios": [],
+      "escopo": [
+        "enginex-projects/enginex-wallet/internal"
+      ],
+      "criterios": []
+    }
+  ]
+}

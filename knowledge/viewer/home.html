@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Grafo de conhecimento — projetos</title>
+<style>
+:root { color-scheme: dark; }
+body { font-family: system-ui, sans-serif; background: #0b0e14; color: #e6e9f0; margin: 0; padding: 2rem 1.25rem; }
+main { max-width: 42rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+p.sub { color: #9aa3b2; margin: 0 0 1.5rem; }
+ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+a.projeto { display: block; padding: .9rem 1rem; border: 1px solid #2a3342; border-radius: .6rem; color: inherit; text-decoration: none; }
+a.projeto:hover, a.projeto:focus-visible { border-color: #4f9cf9; outline: none; }
+a.projeto strong { font-size: 1.1rem; }
+a.projeto small { display: block; color: #9aa3b2; margin-top: .25rem; }
+.trilhas { margin: .6rem 0 0 1rem; padding: 0; display: grid; gap: .4rem; }
+.trilhas a { color: #8bbcff; }
+.trilhas small { color: #9aa3b2; }
+#estado { color: #9aa3b2; }
+.indicadores { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.indicadores li { padding: .1rem .55rem; border: 1px solid #2a3342; border-radius: 999px; color: #c4cad6; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.indicadores li.alerta { border-color: #8a6a2a; color: #f0c674; }
+</style>
+</head>
+<body>
+<main>
+<h1>Grafo de conhecimento</h1>
+<p class="sub">Escolha um projeto para ver a atividade recente e abrir o grafo.</p>
+<p id="estado" role="status">Carregando projetos…</p>
+<ul id="lista"></ul>
+</main>
+<script>
+(function () {
+  "use strict";
+  // indicadores que o servidor conseguiu ler; o que faltar não aparece
+  function indicadores(p) {
+    var itens = [
+      ["vencidos", p.vencidos, "vencidos", true],
+      ["suspeitos", p.suspeitos, "suspeitos", true],
+      ["changesAbertas", p.changesAbertas, "changes abertas", false],
+      ["mudancas7d", p.mudancas7d, "escritas em 7 dias", false]
+    ].filter(function (x) { return typeof x[1] === "number"; });
+    if (!itens.length) return null;
+    var ul = document.createElement("ul");
+    ul.className = "indicadores";
+    ul.setAttribute("aria-label", "Indicadores de " + p.projeto);
+    itens.forEach(function (x) {
+      var li = document.createElement("li");
+      if (x[3] && x[1] > 0) li.className = "alerta";
+      li.textContent = x[1].toLocaleString("pt-BR") + " " + x[2];
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  fetch("/projetos.json", { cache: "no-store" }).then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function (projetos) {
+    document.getElementById("estado").hidden = true;
+    var lista = document.getElementById("lista");
+    projetos.forEach(function (p) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.className = "projeto";
+      a.href = "/" + encodeURIComponent(p.projeto) + "/";
+      var nome = document.createElement("strong");
+      nome.textContent = p.projeto;
+      var meta = document.createElement("small");
+      meta.textContent = p.nos + " nós · " + p.arestas + " relações · " + p.canvases + " canvases";
+      a.appendChild(nome);
+      a.appendChild(meta);
+      var ind = indicadores(p);
+      if (ind) a.appendChild(ind);
+      li.appendChild(a);
+      if (p.trilhas && p.trilhas.length) {
+        var trilhas = document.createElement("ul");
+        trilhas.className = "trilhas";
+        p.trilhas.forEach(function (t) {
+          var item = document.createElement("li");
+          var link = document.createElement("a");
+          link.href = a.href + "index.html#t=" + encodeURIComponent(t.id) + "&passo=1";
+          link.textContent = t.titulo;
+          var detalhe = document.createElement("small");
+          detalhe.textContent = " — " + (t.dominio || "sem domínio") + " · " + t.publico + " · " + t.passos +
+            " passos · " + t.minutos + " min" + (t.estado === "desatualizado" ? " · desatualizada" : "");
+          item.appendChild(link);
+          item.appendChild(detalhe);
+          trilhas.appendChild(item);
+        });
+        li.appendChild(trilhas);
+      }
+      lista.appendChild(li);
+    });
+    if (!projetos.length) document.getElementById("estado").textContent = "Nenhum projeto em data/.";
+  }).catch(function (e) {
+    document.getElementById("estado").textContent = "Falha ao listar os projetos: " + e.message;
+  });
+})();
+</script>
+</body>
+</html>

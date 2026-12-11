@@ -1,0 +1,23 @@
+[package]
+name = "kg-legacy"
+description = "Importer for the legacy Portuguese JSON layout (data/<project>/graph.json, schema.json, diario/, sessoes.jsonl, canvas/, changes/, specs/)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kg-core.workspace = true
+kg-store.workspace = true
+base64 = "0.22"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+kg-engine.workspace = true
+async-trait.workspace = true
+kg-store = { workspace = true, features = ["turso"] }
+tempfile.workspace = true
+tokio.workspace = true
