@@ -207,33 +207,6 @@ fn cites_repo(sources: &[Source], repo: &str) -> bool {
 }
 
 impl Kg {
-    /// Project for a directory: `KG_PROJECT`, else the project whose root contains it (the most
-    /// specific), else the directory's name.
-    pub async fn project_for_dir(&self, cwd: &Path) -> Result<String> {
-        if let Some(p) = std::env::var("KG_PROJECT").ok().filter(|s| !s.is_empty()) {
-            return Ok(p);
-        }
-        let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
-        let mut best: Option<(usize, String)> = None;
-        for p in self.projects().await? {
-            let Some(root) = p.root.as_deref().map(Path::new) else {
-                continue;
-            };
-            let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-            if cwd.starts_with(&root) {
-                let depth = root.components().count();
-                if best.as_ref().is_none_or(|(d, _)| depth > *d) {
-                    best = Some((depth, p.name));
-                }
-            }
-        }
-        Ok(best.map(|(_, n)| n).unwrap_or_else(|| {
-            cwd.file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_default()
-        }))
-    }
-
     /// At most 15 lines: project, other projects, recent tasks, attention for the repository and the flow reminder.
     pub async fn briefing(&self, cwd: &Path, now: Timestamp) -> Result<String> {
         let project = self.project_for_dir(cwd).await?;
@@ -274,7 +247,7 @@ impl Kg {
             if let Ok(root) = self.root(&project).await
                 && let Some(repo) = repo_of_cwd(&root, cwd)
             {
-                let (g, _) = self.graph(&project).await?;
+                let (g, _) = self.evidence_graph(&project).await?;
                 let mut ids = Vec::new();
                 let flag = |st: Status| matches!(st, Status::Suspect | Status::Expired);
                 for n in &g.nodes {
@@ -428,15 +401,15 @@ impl Kg {
             root.join(file)
         };
         let abs = abs.canonicalize().unwrap_or(abs);
-        let (g, _) = self.graph(project).await?;
+        let (g, _) = self.evidence_graph(project).await?;
         let now = time::now();
         let matches = |s: &Source| -> bool {
             s.is_local()
                 && s.path.is_some()
-                && sources::resolve(&root, s)
-                    .canonicalize()
-                    .map(|p| p == abs)
-                    .unwrap_or(false)
+                && {
+                    let path = sources::resolve(&root, s);
+                    path.canonicalize().unwrap_or(path) == abs
+                }
         };
         let priority = |s: &Source| -> u8 {
             match (lines, s.lines) {
@@ -458,10 +431,10 @@ impl Kg {
                 return;
             }
             let p = hits.iter().map(|s| priority(s)).min().unwrap_or(0);
-            let confirm = hits.iter().take(ABOUT_MAX_SOURCES).any(|s| {
+            let confirm = status != "active" || hits.len() > ABOUT_MAX_SOURCES || hits.iter().take(ABOUT_MAX_SOURCES).any(|s| {
                 matches!(
                     sources::verify(&root, s),
-                    SourceState::Changed | SourceState::Removed
+                    SourceState::Changed | SourceState::Removed | SourceState::Unavailable
                 )
             });
             let mut v = json!({"id": id, "nature": nature, "title": title, "status": status, "confirm": confirm});
@@ -527,7 +500,8 @@ impl Kg {
             if items.is_empty() {
                 return Ok(None);
             }
-            let key = file.canonicalize().unwrap_or(file.clone()).display().to_string();
+            // Deduplicate a projection, not a path: a new divergence must interrupt the session.
+            let key = format!("{:x}", Sha256::digest(serde_json::to_vec(&(&project, &file, &items)).unwrap_or_default()));
             let seen_path = runtime_dir().join(format!("kg-sobre-arquivo-{}.json", &format!("{:x}", Sha256::digest(session.as_bytes()))[..24]));
             let mut seen: Vec<String> = std::fs::read_to_string(&seen_path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
             if seen.contains(&key) {
@@ -542,9 +516,12 @@ impl Kg {
             }
             let mut lines = vec![format!("kg about {path}:")];
             for it in items.iter().take(10) {
-                let confirm = if it["confirm"] == json!(true) { " — confirm at the source" } else { "" };
+                if it["confirm"] == true {
+                    lines.push(format!("- {} [quarantined, verify source]", it["id"].as_str().unwrap_or_default()));
+                    continue;
+                }
                 let text = it.get("summary").and_then(Value::as_str).filter(|s| !s.is_empty()).or_else(|| it["title"].as_str()).unwrap_or_default();
-                lines.push(format!("- {} [{}]{confirm}: {text}", it["id"].as_str().unwrap_or_default(), it["status"].as_str().unwrap_or_default()));
+                lines.push(format!("- {} [{}]: {text}", it["id"].as_str().unwrap_or_default(), it["status"].as_str().unwrap_or_default()));
             }
             lines.push("See kg_about_file for sources and lines.".into());
             let event = v.get("hook_event_name").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| if tool == "Read" { "PostToolUse".into() } else { "PreToolUse".into() });

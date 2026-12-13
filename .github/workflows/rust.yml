@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["crates/**", "apps/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "skills/kg/**", "scripts/*.py", "apps/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
 
 jobs:
   rust:
@@ -14,6 +14,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --locked --workspace --all-targets
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked -p kg-cli
+      - run: python3 scripts/context_bench.py target/debug/kg --check
+      - run: python3 scripts/test_evidence.py
+      - run: python3 scripts/test_context_v2.py
+      - run: python3 scripts/test_discovery.py
 
   web:
     runs-on: ubuntu-latest
@@ -27,3 +33,4 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
+      - run: npx --no-install vitest run src/views/search/model.test.ts

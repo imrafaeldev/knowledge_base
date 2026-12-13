@@ -134,8 +134,9 @@ export function equalsQuery(node: Pick<Node, "id" | "title" | "aliases">, query:
 /** O primeiro resultado vira cartão de destaque quando é um nó claramente melhor que o segundo. */
 export function featuredHit(report: SearchReport | undefined, query: string, nodes: Map<string, Node> | undefined, onlyCanvas: boolean): SearchHit | undefined {
   const [a, b] = report?.results ?? [];
-  if (!a || a.nature !== "node" || onlyCanvas || !query.trim()) return undefined;
+  if (!a || a.nature !== "node" || a.status !== "active" || onlyCanvas || !query.trim()) return undefined;
   const node = nodes?.get(a.id);
+  if (node && effectiveStatus(node, Date.now()) !== "active") return undefined;
   const equal = node ? equalsQuery(node, query) : equalsQuery({ id: a.id, title: a.title }, query);
   return equal || !b || a.score >= 1.5 * b.score ? a : undefined;
 }
@@ -147,12 +148,12 @@ export interface Neighbor {
   out: boolean;
 }
 
-/** Até 6 vizinhos do nó (relações e nós não obsoletos), os mais próximos primeiro. */
+/** Até 6 vizinhos do nó (relações e nós ativos), os mais próximos primeiro. */
 export function neighborsOf(graph: Graph, nodes: Map<string, Node>, id: string, now: number, max = 6): Neighbor[] {
   return graph.edges
-    .filter((e) => (e.from === id || e.to === id) && e.cycle.status !== "obsolete")
+    .filter((e) => (e.from === id || e.to === id) && effectiveStatus(e, now) === "active")
     .map((edge) => ({ edge, out: edge.from === id, node: nodes.get(edge.from === id ? edge.to : edge.from) }))
-    .filter((n): n is Neighbor => !!n.node && effectiveStatus(n.node, now) !== "obsolete")
+    .filter((n): n is Neighbor => !!n.node && effectiveStatus(n.node, now) === "active")
     .sort((p, q) => q.edge.proximity - p.edge.proximity || (p.node.id < q.node.id ? -1 : 1))
     .slice(0, max);
 }

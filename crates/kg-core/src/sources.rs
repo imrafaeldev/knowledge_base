@@ -234,6 +234,9 @@ pub fn file_hash(path: &Path, lines: Option<[u32; 2]>) -> std::io::Result<Option
     match lines {
         None => Ok(Some(sha(&std::fs::read(path)?))),
         Some([start, end]) => {
+            if start == 0 || start > end {
+                return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "invalid source range"));
+            }
             let all = read_lines(path)?;
             if end as usize > all.len() {
                 return Ok(None);
@@ -494,6 +497,9 @@ pub fn verify(root: &Path, s: &Source) -> SourceState {
     let Ok(all) = read_lines(&path) else {
         return SourceState::Changed;
     };
+    if start == 0 || start > end {
+        return SourceState::Unavailable;
+    }
     let size = (end - start + 1) as usize;
     if all.len() >= size {
         for i in 0..=all.len() - size {

@@ -149,7 +149,8 @@ export function SearchView({ project }: { project: string }) {
 
   const active = filterCount(selection);
   const facets = <Facets counts={counts} selection={selection} domains={domains} onChange={change} onClear={clearFilters} />;
-  const shown = report?.results ?? [];
+  const loaded = report?.results ?? [];
+  const shown = featured ? loaded.slice(1) : loaded;
   const total = report?.total ?? 0;
 
   return (
@@ -216,12 +217,12 @@ export function SearchView({ project }: { project: string }) {
               <ResultItem key={`${hit.nature}:${hit.id}`} project={project} hit={hit} />
             ))}
           </ol>
-          {report && total > shown.length && limit < MAX_LIMIT && (
+          {report && total > loaded.length && limit < MAX_LIMIT && (
             <button type="button" className="pb-mais" onClick={() => setPaging({ scope, pages: pages + 1 })}>
               {S.more}
             </button>
           )}
-          {report && total > shown.length && limit >= MAX_LIMIT && <p className="muted pb-aprox">{S.capped(MAX_LIMIT)}</p>}
+          {report && total > loaded.length && limit >= MAX_LIMIT && <p className="muted pb-aprox">{S.capped(MAX_LIMIT)}</p>}
         </section>
       </div>
     </div>

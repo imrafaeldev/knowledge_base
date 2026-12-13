@@ -108,6 +108,9 @@ pub struct HistoryEntry {
 pub enum SuspicionCause {
     #[serde(rename = "source changed")]
     SourceChanged,
+    /// Derived in a read projection only. Never stored by graph operations.
+    #[serde(rename = "possible contradiction")]
+    Contradiction,
     #[serde(rename = "revalidated changed")]
     RevalidatedChanged,
     #[serde(rename = "revalidated invalid")]

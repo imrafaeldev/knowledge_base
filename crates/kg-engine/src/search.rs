@@ -830,7 +830,7 @@ impl Kg {
                 return Ok(found);
             }
             let (schema, (graph, revision), documents) =
-                tokio::try_join!(self.schema(project), self.graph(project), async {
+                tokio::try_join!(self.schema(project), self.evidence_graph(project), async {
                     self.store
                         .current_documents(project, CANVAS_KIND)
                         .await
@@ -1022,7 +1022,7 @@ impl Kg {
         if let Some(first) = report
             .results
             .first()
-            .filter(|h| h.nature == SearchNature::Node && !query.trim().is_empty())
+            .filter(|h| h.nature == SearchNature::Node && h.status == Some(Status::Active) && !query.trim().is_empty())
         {
             let mut nodes = HashMap::new();
             let mut references = Vec::new();
@@ -1041,7 +1041,7 @@ impl Kg {
                 .edges
                 .iter()
                 .filter_map(|e| {
-                    if e.cycle.status == Status::Obsolete {
+                    if effective_status(&e.cycle, now) != Status::Active {
                         return None;
                     }
                     let out = e.from == first.id;
@@ -1050,7 +1050,7 @@ impl Kg {
                     }
                     let id = if out { &e.to } else { &e.from };
                     let node = nodes.get(id.as_str())?;
-                    (node.cycle.status != Status::Obsolete).then_some((e, node, out))
+                    (effective_status(&node.cycle, now) == Status::Active).then_some((e, node, out))
                 })
                 .collect::<Vec<_>>();
             neighbors.sort_by(|(a, n, _), (b, m, _)| {

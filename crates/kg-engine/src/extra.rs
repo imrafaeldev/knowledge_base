@@ -802,8 +802,11 @@ impl Kg {
     /// Authorship, review backlog, never-reviewed items, obsolete candidates, hubs and usage (most
     /// used items, nodes unread for 90 days, frequent search gaps).
     pub async fn health(&self, project: &str) -> Result<Value> {
-        let (g, revision) = self.graph(project).await?;
+        let (mut g, revision) = self.graph(project).await?;
         let now = time::now();
+        let schema = self.schema(project).await?;
+        let claims = crate::insights::quarantine(&mut g, now, &schema);
+        let conflicts = kg_core::measurements::conflicts(&g, now);
         let mut authors: BTreeMap<String, usize> = BTreeMap::new();
         for n in &g.nodes {
             *authors.entry(n.provenance.created_by.clone()).or_default() += 1;
@@ -843,9 +846,27 @@ impl Kg {
             .iter()
             .filter(|n| n.domain.is_none() && n.cycle.status != Status::Obsolete)
             .count();
-        let validation = kg_core::ops::validate_graph_report(&g, &self.schema(project).await?);
-        let usage = self.usage_report(project).await?;
+        let validation = kg_core::ops::validate_graph_report(&g, &schema);
+        let usage = self.usage_report_for(project, &g).await?;
+        let active = |cycle: &Cycle| effective_status(cycle, now) == Status::Active;
+        let eligible = g.nodes.iter().filter(|n| active(&n.cycle)).collect::<Vec<_>>();
         let mut report = json!({
+            "emergingGroups": crate::insights::emerging(&g, now),
+            "contradictions": {
+                "flaggedNodes": claims.len(),
+                "examples": claims.iter().take(12).map(|(id,other)|json!({"id":id,"opposes":other})).collect::<Vec<_>>(),
+                "measurements": conflicts.len(),
+                "observations": conflicts.iter().take(12).collect::<Vec<_>>()
+            },
+            "evidence": {
+                "activeNodes": eligible.len(),
+                "withSource": eligible.iter().filter(|n| !n.sources.is_empty()).count(),
+                "withLocalHash": eligible.iter().filter(|n| n.sources.iter().any(|s| s.is_local() && s.hash.is_some())).count(),
+                "activeEdges": g.edges.iter().filter(|e| active(&e.cycle)).count(),
+                "edgesWithSource": g.edges.iter().filter(|e| active(&e.cycle) && !e.sources.is_empty()).count(),
+                "suspectEdges": g.edges.iter().filter(|e| e.cycle.status == Status::Suspect).count(),
+                "expiredEdges": g.edges.iter().filter(|e| effective_status(&e.cycle, now) == Status::Expired).count()
+            },
             "project": project, "revision": revision, "nodes": g.nodes.len(), "edges": g.edges.len(),
             "authorship": {"byAuthor": authors, "unknown": unknown},
             "review": {"expired": g.nodes.iter().filter(|n| effective_status(&n.cycle, now) == Status::Expired).count(),

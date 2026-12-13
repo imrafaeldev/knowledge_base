@@ -17,6 +17,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 mod about;
+mod briefing;
+mod insights;
+mod context_delivery;
+mod discovery;
+pub use briefing::ContextOptions;
 pub mod canvas;
 pub mod canvas_generators;
 pub mod changes;
@@ -250,6 +255,8 @@ impl Default for NeighborOptions {
 
 #[derive(Clone)]
 pub struct Kg {
+    deltas: Arc<context_delivery::DeltaCache>,
+    context_links: Vec<(String,String)>,
     store: Arc<dyn Store>,
     /// Directory sources resolve against, overriding the project's root (`KG_ROOT`).
     root_override: Option<PathBuf>,
@@ -515,12 +522,18 @@ impl Kg {
         Self {
             store,
             root_override: None,
+            deltas: Default::default(),
+            context_links: Vec::new(),
         }
     }
 
     /// Applies the process environment the entry points honor: `KG_ROOT` overrides the directory
     /// sources resolve against.
-    pub fn with_env(self) -> Self {
+    pub fn with_env(mut self) -> Self {
+        self.context_links = std::env::var("KG_CONTEXT_LINKS").unwrap_or_default().split(',')
+            .filter_map(|s| s.split_once('='))
+            .map(|(a,b)| (a.trim().to_owned(),b.trim().to_owned()))
+            .filter(|(a,b)| !a.is_empty() && !b.is_empty()).collect();
         let root = std::env::var_os("KG_ROOT")
             .filter(|r| !r.is_empty())
             .map(PathBuf::from);
@@ -585,6 +598,7 @@ impl Kg {
         let p = self.project(project).await?;
         Ok(p.root
             .map(PathBuf::from)
+            .map(discovery::local_root)
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))))
     }
 
@@ -769,7 +783,7 @@ impl Kg {
 
     /// Read-only node context calculated by the core and never persisted.
     pub async fn node_details(&self, project: &str, id: &str) -> Result<Value> {
-        let (graph, _) = self.graph(project).await?;
+        let (graph, _) = self.evidence_graph(project).await?;
         let node = graph
             .node(id)
             .cloned()
@@ -779,6 +793,7 @@ impl Kg {
             serde_json::to_value(&node).map_err(|e| KgError::invalid(e.to_string()))?;
         if let Some(object) = details.as_object_mut() {
             let now = time::now();
+            object.insert("effectiveStatus".into(), json!(effective_status(&node.cycle, now)));
             let relations: Vec<_> = graph
                 .edges
                 .iter()
@@ -844,7 +859,7 @@ impl Kg {
     /// Read-only edge context calculated on read and never persisted: the edge, its effective
     /// status, the ends (id and title) and the type suggestion, when there is one.
     pub async fn edge_details(&self, project: &str, id: &str) -> Result<Value> {
-        let (graph, _) = self.graph(project).await?;
+        let (graph, _) = self.evidence_graph(project).await?;
         let edge = graph
             .edges
             .iter()
@@ -876,8 +891,8 @@ impl Kg {
     /// A node (see [`Kg::node_details`]) or an edge (see [`Kg::edge_details`]) by id; an edge id is
     /// `from|type|to`.
     pub async fn item_details(&self, project: &str, id: &str) -> Result<Value> {
-        let (graph, _) = self.graph(project).await?;
-        if graph.node(id).is_none() && graph.edges.iter().any(|e| e.id == id) {
+        // Node identifiers cannot contain the edge separator.
+        if id.contains('|') {
             return self.edge_details(project, id).await;
         }
         self.node_details(project, id).await
@@ -890,7 +905,7 @@ impl Kg {
     }
 
     /// [`Kg::neighbors`] with filters: only edges of the `relations` types (all when empty) and
-    /// at least `min_proximity` close; obsolete edges and nodes stay out unless
+    /// at least `min_proximity` close. Only active paths are expanded unless
     /// `include_obsolete`. Nodes come nearest first, then by proximity of the edge that led to
     /// them, then by id.
     pub async fn neighbors_with(
@@ -899,7 +914,7 @@ impl Kg {
         id: &str,
         options: &NeighborOptions,
     ) -> Result<Neighborhood> {
-        let (g, _) = self.graph(project).await?;
+        let (g, _) = self.evidence_graph(project).await?;
         let schema = self.schema(project).await?;
         let center = g
             .node(id)
@@ -908,11 +923,13 @@ impl Kg {
         if !(1..=3).contains(&options.depth) {
             return Err(KgError::invalid("depth must be between 1 and 3").at("depth"));
         }
+        let now = time::now();
         let out_of_the_way = |n: &Node| {
-            n.cycle.status == Status::Obsolete || kg_core::tasks::consolidated_into(n).is_some()
+            effective_status(&n.cycle, now) != Status::Active || kg_core::tasks::consolidated_into(n).is_some()
         };
         let allowed = |e: &Edge| {
-            (options.include_obsolete || e.cycle.status != Status::Obsolete)
+            (options.include_obsolete || (effective_status(&center.cycle, now) == Status::Active
+                && effective_status(&e.cycle, now) == Status::Active))
                 && (options.relations.is_empty() || options.relations.contains(&e.kind))
                 && e.proximity >= options.min_proximity
         };
@@ -998,7 +1015,7 @@ impl Kg {
         project: &str,
         options: &PendingOptions,
     ) -> Result<Vec<PendingItem>> {
-        let (g, _) = self.graph(project).await?;
+        let (g, _) = self.evidence_graph(project).await?;
         let now = time::now();
         let horizon = now + chrono::Duration::days(i64::from(options.window_days));
         let nodes: HashMap<&str, &Node> = g.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
@@ -1112,7 +1129,7 @@ impl Kg {
     }
 
     pub async fn stats(&self, project: &str) -> Result<Stats> {
-        let (g, revision) = self.graph(project).await?;
+        let (g, revision) = self.evidence_graph(project).await?;
         let now = time::now();
         let mut s = Stats {
             project: project.into(),
@@ -1192,112 +1209,7 @@ impl Kg {
         task: Option<&str>,
         budget_tokens: usize,
     ) -> Result<Value> {
-        let task = task.map(str::trim).filter(|t| !t.is_empty());
-        let task_tag = task.and_then(kg_core::text::task_tag);
-        if query.trim().is_empty() && files.is_empty() && task_tag.is_none() {
-            return Err(KgError::new(
-                "CONTEXT_INPUT_EMPTY",
-                "give at least one of query, files and task",
-            )
-            .at("query")
-            .hint("describe the task in 'query', or pass the files you will touch in 'files', or the 'task' id"));
-        }
-        let (g, _) = self.graph(project).await?;
-        let schema = self.schema(project).await?;
-        let now = time::now();
-        let mut hits = search::search(
-            &g,
-            &schema,
-            query,
-            &SearchOptions {
-                limit: 12,
-                without_cutoff: true,
-                ..Default::default()
-            },
-            now,
-        );
-        let mut by_file: Vec<SourceRef> = Vec::new();
-        for f in files {
-            let (repo, path) = match f.split_once('/') {
-                Some((r, p)) if !std::path::Path::new(f).exists() => (Some(r), p),
-                _ => (None, f.as_str()),
-            };
-            by_file.extend(
-                self.store
-                    .items_citing(project, repo, path)
-                    .await
-                    .map_err(store_error)?,
-            );
-        }
-        let mut ids: Vec<String> = by_file
-            .iter()
-            .filter(|r| r.nature == "node")
-            .map(|r| r.item_id.clone())
-            .collect();
-        ids.extend(hits.drain(..).map(|h| h.id));
-        if let Some(tag) = &task_tag {
-            ids.extend(
-                g.nodes
-                    .iter()
-                    .filter(|n| n.tags.contains(tag) && effective_status(&n.cycle, now) != Status::Obsolete)
-                    .map(|n| n.id.clone()),
-            );
-        }
-        let mut seen = HashSet::new();
-        ids.retain(|id| seen.insert(id.clone()));
-        let budget_chars = budget_tokens.clamp(500, 20_000) * 4;
-        let mut used = 0;
-        let mut nodes = Vec::new();
-        let mut omitted = Vec::new();
-        for id in &ids {
-            let Some(n) = g.node(id) else { continue };
-            let compact = json!({
-                "id": n.id, "type": n.kind, "title": n.title, "summary": n.summary,
-                "status": effective_status(&n.cycle, now), "domain": n.domain,
-                "source": n.sources.first().map(|s| s.label()),
-            });
-            let size = compact.to_string().len();
-            if used + size > budget_chars {
-                omitted.push(id.clone());
-                continue;
-            }
-            used += size;
-            nodes.push(compact);
-        }
-        let included: HashSet<&str> = nodes.iter().filter_map(|n| n["id"].as_str()).collect();
-        let relations: Vec<Value> = g
-            .edges
-            .iter()
-            .filter(|e| included.contains(e.from.as_str()) || included.contains(e.to.as_str()))
-            .filter(|e| e.cycle.status != Status::Obsolete)
-            .take(40)
-            .map(|e| json!({"id": e.id, "from": e.from, "type": e.kind, "to": e.to, "description": e.description}))
-            .collect();
-        let attention: Vec<Value> = ids
-            .iter()
-            .filter_map(|id| g.node(id))
-            .filter(|n| matches!(effective_status(&n.cycle, now), Status::Expired | Status::Suspect))
-            .map(|n| json!({"id": n.id, "status": effective_status(&n.cycle, now), "divergences": n.cycle.divergences}))
-            .collect();
-        let terms: Vec<String> = search::terms(query)
-            .into_iter()
-            .filter(|t| {
-                !g.nodes
-                    .iter()
-                    .any(|n| search::haystack(n).contains(t.as_str()))
-            })
-            .collect();
-        Ok(json!({
-            "query": query,
-            "files": files,
-            "task": task,
-            "nodes": nodes,
-            "relations": relations,
-            "attention": attention,
-            "gaps": {"terms": terms, "files": files.iter().filter(|f| !by_file.iter().any(|r| f.ends_with(r.path.as_deref().unwrap_or("\u{0}")))).collect::<Vec<_>>()},
-            "omitted": omitted,
-            "estimatedTokens": used / 4,
-        }))
+        self.briefing_for(project, query, files, task, budget_tokens, &ContextOptions::default()).await
     }
 
     pub async fn about_file(

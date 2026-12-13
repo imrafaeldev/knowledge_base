@@ -23,10 +23,21 @@ impl Kg {
         if read.is_paged() {
             options.limit = position + read.limit.unwrap_or(20);
         }
-        let report = self.search_report(project, query, &options).await?;
-        self.record_search(project, query, &report).await;
+        let mut report = self.search_report(project, query, &options).await?;
         let mut out = json!(report);
-        let results: Vec<Value> = out["results"].as_array().cloned().unwrap_or_default();
+        let mut results: Vec<Value> = out["results"].as_array().cloned().unwrap_or_default();
+        if options.statuses.is_empty() {
+            for item in &mut results {
+                if item["status"].as_str().is_some_and(|s| s != "active") {
+                    *item = json!({"id":item["id"],"type":item["type"],"status":item["status"],"quarantined":true});
+                }
+            }
+        }
+        // Earlier pages and quarantine notices are not fresh deliveries.
+        report.results = report.results.into_iter().skip(position)
+            .filter(|hit| !options.statuses.is_empty() || hit.status.is_none_or(|s| s == kg_core::Status::Active))
+            .collect();
+        self.record_search(project, query, &report).await;
         if read.is_paged() {
             let page = response::page(results, read, revision, position, Some(report.total));
             out["results"] = Value::Array(page.items);
@@ -48,9 +59,28 @@ impl Kg {
         task: Option<&str>,
         budget_tokens: usize,
     ) -> Result<Value> {
-        let briefing = self.context_for(project, query, files, task, budget_tokens).await?;
-        self.record_usage(project, UsageEvent::Returned, &ids_in(&briefing).into_iter().collect::<Vec<_>>(), None)
-            .await;
+        self.read_context_with(project, query, files, task, budget_tokens, &crate::ContextOptions::default()).await
+    }
+
+    pub async fn read_context_with(
+        &self,
+        project: &str,
+        query: &str,
+        files: &[String],
+        task: Option<&str>,
+        budget_tokens: usize,
+        options: &crate::ContextOptions,
+    ) -> Result<Value> {
+        if !options.also.is_empty() {
+            return self.combined_context(project,query,files,task,budget_tokens,options).await;
+        }
+        let briefing = self.briefing_for(project, query, files, task, budget_tokens, options).await?;
+        // Alerts and cache hits are not evidence delivered to the caller.
+        let mut ids = ids_in(&briefing["nodes"]);
+        ids.extend(ids_in(&briefing["relations"]));
+        if !ids.is_empty() {
+            self.record_usage(project, UsageEvent::Returned, &ids.into_iter().collect::<Vec<_>>(), None).await;
+        }
         Ok(briefing)
     }
 
@@ -75,10 +105,17 @@ impl Kg {
         options: &NeighborOptions,
         read: &ReadOptions,
     ) -> Result<Value> {
-        let hood = json!(self.neighbors_with(project, id, options).await?);
-        self.record_usage(project, UsageEvent::Returned, &ids_in(&hood).into_iter().collect::<Vec<_>>(), None)
-            .await;
-        response::read_neighborhood(hood, read, self.revision(project).await?)
+        let mut hood = self.neighbors_with(project, id, options).await?;
+        let now = kg_core::time::now();
+        for node in std::iter::once(&mut hood.center).chain(&mut hood.nodes) {
+            node.extra.insert("effectiveStatus".into(), json!(kg_core::lifecycle::effective_status(&node.cycle, now)));
+        }
+        for edge in &mut hood.edges {
+            edge.extra.insert("effectiveStatus".into(), json!(kg_core::lifecycle::effective_status(&edge.cycle, now)));
+        }
+        let page = response::read_neighborhood(json!(hood), read, self.revision(project).await?)?;
+        self.record_usage(project, UsageEvent::Returned, &ids_in(&page).into_iter().collect::<Vec<_>>(), None).await;
+        Ok(page)
     }
 
     /// The review queue, shaped and paged.

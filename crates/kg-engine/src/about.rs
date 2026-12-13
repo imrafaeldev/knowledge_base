@@ -57,7 +57,7 @@ impl Kg {
         }
         let lines = sources::parse_optional_lines(lines).map_err(|e| e.at("lines"))?;
         let root = self.root(project).await?;
-        let (graph, _) = self.graph(project).await?;
+        let (graph, _) = self.evidence_graph(project).await?;
         let canvases = self.canvases(project).await?;
 
         let mut items: Vec<(&'static str, String, String, String, Vec<Source>, Value)> = Vec::new();

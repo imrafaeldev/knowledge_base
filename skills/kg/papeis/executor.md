@@ -8,7 +8,7 @@ requisitos, cenários, decisões e o resultado das dependências.
 2. Se o pacote for ambíguo ou o cenário exigir mais do que a tarefa descreve, devolva `bloqueada` com a pergunta
    específica. Não adivinhe, não estreite o comportamento especificado e não entregue parcial como `concluida`.
 3. Escreva ou rode os testes dos cenários do pacote.
-4. Devolva: `resultado` (concluida, falhou ou bloqueada), `causa` quando não concluir (complexidade, configuracao,
-   teste, ambiente ou outro), `resumo`, `evidencias` (cenário, tipo, resultado `aprovado` ou `falhou`, ambiente,
-   comando, fontes; teste que não rodou não é evidência) e `configuracaoEfetiva` só se o harness mostrar o modelo e o
+4. Devolva: `result` (concluida, falhou ou bloqueada), `cause` quando não concluir (complexidade, configuracao,
+   teste, ambiente ou outro), `summary`, `evidence` (cenário, tipo, resultado `aprovado` ou `falhou`, ambiente,
+   comando, fontes; teste que não rodou não é evidência) e `effectiveConfig` só se o harness mostrar o modelo e o
    esforço nos metadados da execução. Não deduza isso do seu próprio contexto: na dúvida, null.

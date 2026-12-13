@@ -221,6 +221,19 @@ fn normalize_sources(ctx: &Ctx, list: &[Source], path: &str) -> Result<Vec<Sourc
         .collect()
 }
 
+// An omitted evidence date on replay must not turn "now" into a new fact.
+fn merge_input_sources(ctx: &Ctx, existing: &[Source], input: &[Source]) -> Result<Vec<Source>> {
+    let mut normalized = normalize_sources(ctx, input, "sources")?;
+    for (raw, source) in input.iter().zip(&mut normalized) {
+        if raw.at.is_none() && source.at.is_some()
+            && let Some(previous) = existing.iter().find(|s| s.key() == source.key())
+        {
+            source.at = previous.at;
+        }
+    }
+    Ok(sources::merge(existing, &normalized))
+}
+
 pub fn add_node(graph: &mut Graph, input: NewNode, ctx: &Ctx) -> Result<Node> {
     Ok(add_node_with_report(graph, input, ctx)?.node)
 }
@@ -507,10 +520,7 @@ pub fn update_node(
         next.tags.retain(|t| !remove.contains(t));
     }
     if !patch.sources.is_empty() {
-        next.sources = sources::merge(
-            &current.sources,
-            &normalize_sources(ctx, &patch.sources, "sources")?,
-        );
+        next.sources = merge_input_sources(ctx, &current.sources, &patch.sources)?;
     }
     if !patch.remove_sources.is_empty() {
         next.sources = remove_sources(&next.sources, &patch.remove_sources, id)?;
@@ -604,10 +614,12 @@ pub fn update_node(
 
     let content_changed = next.title != current.title
         || next.summary != current.summary
-        || next.details != current.details
-        || next.tags != current.tags
-        || next.sources != current.sources;
-    let classification_changed = next.domain != current.domain
+        || next.details != current.details;
+    // Organizing or attaching evidence is not a semantic review. In particular, adding
+    // a task tag must never clear quarantine or invalidate unrelated dependents.
+    let classification_changed = next.tags != current.tags
+        || next.sources != current.sources
+        || next.domain != current.domain
         || next.domain_origin != current.domain_origin
         || next.aliases != current.aliases
         || next.alias_origin != current.alias_origin
@@ -741,18 +753,23 @@ pub fn link(graph: &mut Graph, input: NewEdge, ctx: &Ctx) -> Result<LinkOutcome>
         ctx.secret_confirmed,
         &format!("edge {}->{}", input.from, input.to),
     )?;
-    let new_sources = normalize_sources(ctx, &input.sources, "sources")?;
     let id = edge_id(&input.from, &input.kind, &input.to);
     if let Some(edge) = graph.edge_mut(&id) {
-        let merged = sources::merge(&edge.sources, &new_sources);
+        let merged = merge_input_sources(ctx, &edge.sources, &input.sources)?;
         if edge.description == description && edge.proximity == proximity && edge.sources == merged
         {
             let edge = edge.clone();
             return Ok(link_outcome(graph, edge, false, false, vec![], ctx));
         }
+        let semantic_change = edge.description != description || edge.proximity != proximity;
         edge.description = description;
         edge.proximity = proximity;
         edge.sources = merged;
+        if !semantic_change {
+            touch(&mut edge.provenance, ctx);
+            let edge = edge.clone();
+            return Ok(link_outcome(graph, edge, true, false, vec![], ctx));
+        }
         let note = input.note.as_deref().unwrap_or("relation updated");
         lifecycle::revalidate(
             &mut edge.cycle,
@@ -773,7 +790,7 @@ pub fn link(graph: &mut Graph, input: NewEdge, ctx: &Ctx) -> Result<LinkOutcome>
         to: input.to,
         description,
         proximity,
-        sources: sources::merge(&[], &new_sources),
+        sources: merge_input_sources(ctx, &[], &input.sources)?,
         extracted: false,
         cycle: lifecycle::new_cycle(ctx.schema, ctx.now),
         provenance: new_provenance(ctx),
@@ -867,30 +884,28 @@ pub fn revalidate(
         nature: Some(nature),
         ..Default::default()
     };
-    let refresh = |list: &[Source], warnings: &mut Vec<String>| -> Vec<Source> {
-        list.iter()
-            .map(|s| {
-                if !s.is_local() {
-                    return s.clone();
-                }
-                match sources::verify(ctx.root, s) {
-                    sources::SourceState::Removed | sources::SourceState::Unavailable => {
-                        warnings.push(format!("source unavailable: {} (hash kept)", s.label()));
-                        s.clone()
-                    }
-                    _ => sources::normalize(ctx.root, s, ctx.now).unwrap_or_else(|e| {
-                        warnings.push(format!("source not revalidated: {e}"));
-                        s.clone()
-                    }),
-                }
+    // Resolve the entire evidence set before changing the cycle or any source.
+    let refresh = |list: &[Source]| -> Result<Vec<Source>> {
+        list.iter().enumerate().map(|(i, s)| {
+            if !s.is_local() {
+                return Ok(s.clone());
+            }
+            let mut located = s.clone();
+            if let sources::SourceState::Moved(lines) = sources::verify(ctx.root, s) {
+                located.lines = Some(lines);
+            }
+            sources::normalize(ctx.root, &located, ctx.now).map_err(|_| {
+                KgError::new("SOURCE_UNVERIFIABLE", format!("cannot verify {}", s.label()))
+                    .at(format!("sources[{i}]"))
+                    .hint("restore or replace the evidence before revalidation")
             })
-            .collect()
+        }).collect()
     };
     match nature {
         Nature::Node => {
             let node = graph.node_mut(id).expect("exists");
             if result != ReviewResult::Invalid {
-                node.sources = refresh(&node.sources, &mut out.warnings);
+                node.sources = refresh(&node.sources)?;
             }
             lifecycle::revalidate(
                 &mut node.cycle,
@@ -905,7 +920,7 @@ pub fn revalidate(
         Nature::Edge => {
             let edge = graph.edge_mut(id).expect("exists");
             if result != ReviewResult::Invalid {
-                edge.sources = refresh(&edge.sources, &mut out.warnings);
+                edge.sources = refresh(&edge.sources)?;
             }
             lifecycle::revalidate(
                 &mut edge.cycle,

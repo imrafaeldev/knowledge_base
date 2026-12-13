@@ -140,7 +140,7 @@ impl Kg {
         self.record_usage(project, UsageEvent::Returned, &returned, None).await;
         let gaps: Vec<String> = if !report.missing_terms.is_empty() {
             report.missing_terms.clone()
-        } else if report.results.is_empty() {
+        } else if report.total == 0 {
             kg_core::text::normalize(query).split_whitespace().map(str::to_string).collect()
         } else {
             Vec::new()
@@ -186,7 +186,7 @@ impl Kg {
         if reason.is_empty() || reason.chars().count() > 280 {
             return Err(KgError::invalid("give the reason, up to 280 characters").at("reason"));
         }
-        let (graph, _) = self.graph(project).await?;
+        let (graph, _) = self.evidence_graph(project).await?;
         let known = graph.node(id).is_some()
             || graph.edges.iter().any(|e| e.id == id)
             || self.canvas(project, id).await.is_ok();
@@ -197,7 +197,8 @@ impl Kg {
             return Ok(json!({"id": id, "recorded": false, "telemetryOff": true}));
         }
         let now = time::now();
-        let body = json!({"id": id, "rating": rating, "reason": reason, "on": day(now),
+        let version = graph.node(id).filter(|n| effective_status(&n.cycle, now) == Status::Active).map(rating_version);
+        let body = json!({"id": id, "version": version, "rating": rating, "reason": reason, "on": day(now),
                           "by": meta.by, "session": meta.session});
         self.store
             .usage_rating_add(project, now, id, &body)
@@ -234,8 +235,12 @@ impl Kg {
     /// The usage part of the health report: the ten most used items (30 days), the live nodes
     /// nobody read in 90 days and the terms searches missed most often (90 days).
     pub async fn usage_report(&self, project: &str) -> Result<Value> {
+        let (graph, _) = self.evidence_graph(project).await?;
+        self.usage_report_for(project, &graph).await
+    }
+
+    pub(crate) async fn usage_report_for(&self, project: &str, graph: &kg_core::Graph) -> Result<Value> {
         let now = time::now();
-        let (graph, _) = self.graph(project).await?;
         let totals = self
             .store
             .usage_totals(project, &day_before(now, LONG_DAYS))
@@ -267,5 +272,66 @@ impl Kg {
             "unreadIn90Days": unread,
             "frequentGaps": gaps.iter().take(10).map(|(t, n)| json!({"term": t, "searches": n})).collect::<Vec<_>>(),
         }))
+    }
+}
+
+/// Bind feedback to the actual assertion and evidence. A new version starts neutral.
+fn rating_version(node: &kg_core::Node) -> String {
+    use sha2::{Digest, Sha256};
+    let content = (&node.title, &node.summary, &node.details, &node.sources);
+    format!("{:x}", Sha256::digest(serde_json::to_vec(&content).unwrap()))
+}
+
+impl Kg {
+    /// One bounded read per opt-in query. Ranking never confers trust and never
+    /// promotes a weaker lexical match. Repeated votes by one author count once.
+    pub(crate) async fn rank_by_feedback(
+        &self,
+        project: &str,
+        hits: &mut [crate::SearchHit],
+        index: &HashMap<&str, &kg_core::Node>,
+        now: Timestamp,
+    ) {
+        if hits.len() < 2 || !telemetry_on() {
+            return;
+        }
+        let Ok(ratings) = self.store.usage_ratings(project, None, 512).await else {
+            return;
+        };
+        let versions: HashMap<_, _> = hits.iter()
+            .filter(|h| h.status == Some(Status::Active))
+            .filter_map(|h| index.get(h.id.as_str()).map(|n| (n.id.as_str(), rating_version(n))))
+            .collect();
+        let mut seen = HashSet::new();
+        let mut votes: HashMap<&str, (i32, usize)> = HashMap::new();
+        let since = day_before(now, RECENT_DAYS);
+        let today = day(now);
+        for row in &ratings {
+            let (Some(id), Some(by), Some(on), Some(version)) = (
+                row["id"].as_str(), row["by"].as_str(), row["on"].as_str(), row["version"].as_str()
+            ) else { continue };
+            if on < since.as_str() || on > today.as_str()
+                || by.trim().is_empty()
+                || versions.get(id).map(String::as_str) != Some(version)
+                || !seen.insert((id, by.trim())) {
+                continue;
+            }
+            let score = match row["rating"].as_str() {
+                Some("useful") => 1,
+                Some("useless" | "misleading") => -1,
+                _ => continue,
+            };
+            let tally = votes.entry(id).or_default();
+            tally.0 += score;
+            tally.1 += 1;
+        }
+        let preference = |h: &crate::SearchHit| {
+            let (score,count) = votes.get(h.id.as_str()).copied().unwrap_or_default();
+            if count >= 2 { score.signum() } else { 0 }
+        };
+        // Stable sort only within equal scoring runs, preserving the engine's original order.
+        for tied in hits.chunk_by_mut(|a,b| a.coverage == b.coverage && a.score == b.score && a.level == b.level) {
+            tied.sort_by_key(|h| std::cmp::Reverse(preference(h)));
+        }
     }
 }

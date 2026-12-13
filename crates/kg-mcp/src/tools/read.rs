@@ -9,16 +9,16 @@ use crate::{Server, arg, conditional_props, economy_props, merge, page_props, re
 
 pub fn tools() -> Vec<Value> {
     vec![
-        tool("kg_projects", "Lists the projects (root, revision, nodes, edges, canvases, changes, specs) and the default project of this session (what applies when a tool gets no 'project').", json!({}), &[]),
+        tool("kg_projects", "Projects and session default. linkedOnly returns names/revisions for default and allowed context peers.", json!({"linkedOnly":{"type":"boolean"}}), &[]),
         tool(
             "kg_context",
-            "Briefing to start a task in one call: relevant nodes (compact), their relations, 'attention' (expired/suspect: confirm at the source), 'gaps' (terms and files without knowledge) and 'omitted' ids, within 'budget' tokens (default 3000). Give at least one of query, files and task: 'task' adds the nodes tagged task-<id>.",
-            json!({"query": {"type": "string"}, "task": {"type": "string", "description": "task id: its nodes (tag task-<id>) join the briefing"}, "files": {"type": "array", "items": {"type": "string"}, "description": "files you will touch: 'repo/path' or a path"}, "budget": {"type": "integer", "minimum": 500, "maximum": 20000}}),
+            "Active facts and edges, quarantine alerts, gaps. Give query, files (checks hashes), task or group. Reuse etag via ifNoneMatch. delta on both calls uses prior zero-based array indexes. also reads authorized projects by query/group only. adaptive uses ratings.",
+            json!({"query":{"type":"string"},"task":{"type":"string"},"files":{"type":"array","items":{"type":"string"}},"budget":{"type":"integer","minimum":500,"maximum":20000},"group":{"type":"string","description":"domain/tag or group from health"},"also":{"type":"array","items":{"type":"string"},"maxItems":3},"delta":{"type":"boolean"},"adaptive":{"type":"boolean"},"ifNoneMatch":{"type":"string"}}),
             &[],
         ),
         tool(
             "kg_search",
-            "Busca unificada em nós e canvases: relevância por campo, radicais, tolerância a erro de digitação, sinônimos, apelidos, trecho destacado, seções de canvas que casaram e termos que nenhum resultado tem. Sempre devolve o envelope {results, missingTerms, partial, total}. Filtros: natures (node, canvas), types, tags, domains, repos, statuses, authors, task. 'hybrid' soma as associações semânticas e embeddings opcionais; 'auto' só quando a léxica é parcial. Leitura econômica: fields, format, maxChars e páginas por limit/cursor.",
+            "Rank nodes and canvases. Inactive hits expose only alerts unless statuses is explicit. Use fields and limit/cursor. Modes lexical, hybrid or auto.",
             merge(
                 merge(
                     json!({"query": {"type": "string"}, "types": {"type": "array", "items": {"type": "string"}}, "tags": {"type": "array", "items": {"type": "string"}}, "domains": {"type": "array", "items": {"type": "string"}}, "includeObsolete": {"type": "boolean"}, "mode": {"type": "string", "enum": ["lexical", "hybrid", "auto"]},
@@ -37,7 +37,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "kg_neighbors",
-            "Nós e arestas até 'depth' saltos (padrão 1, máximo 3). Leitura econômica: fields, format e páginas por limit/cursor (a página traz os nós; as arestas são as entre o centro e eles).",
+            "Active paths up to depth 3. Use includeObsolete for investigation including inactive paths. Page by node.",
             merge(merge(json!({"id": {"type": "string"}, "depth": {"type": "integer"}, "relation": {"type": "array", "items": {"type": "string"}, "description": "só arestas destes tipos"}, "minProximity": {"type": "number", "minimum": 0, "maximum": 1}, "includeObsolete": {"type": "boolean"}}), economy_props()), page_props()),
             &["id"],
         ),
@@ -57,7 +57,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "kg_measurements",
-            "Measurement series of one metric over the whole graph, by target: points by date (with the carrying node and the source), last and best value, change since the previous point. Filters: targets, task, environments, conditions, since/until (ISO). Obsolete nodes stay out unless 'includeObsolete'.",
+            "Metric series per target. Active carriers by default. Conflicting observations are listed separately and excluded from aggregates.",
             json!({"metric": {"type": "string"}, "targets": {"type": "array", "items": {"type": "string"}}, "task": {"type": "string"}, "environments": {"type": "array", "items": {"type": "string"}}, "conditions": {"type": "object", "additionalProperties": {"type": "string"}}, "since": {"type": "string"}, "until": {"type": "string"}, "includeObsolete": {"type": "boolean"}}),
             &["metric"],
         ),
@@ -71,7 +71,7 @@ pub fn tools() -> Vec<Value> {
             &[],
         ),
         tool("kg_session", "Auditoria do que uma sessão de agente escreveu (ou declarou como nada a registrar). Sem 'session', usa a sessão deste servidor ($KG_SESSION).", json!({"session": {"type": "string"}}), &[]),
-        tool("kg_health", "Graph health: authorship, review backlog, never-reviewed items, obsolete candidates, isolated nodes and hubs.", json!({}), &[]),
+        tool("kg_health", "Health, evidence, contradictions, emerging groups and review backlog.", json!({}), &[]),
     ]
 }
 
@@ -80,12 +80,19 @@ pub async fn call(server: &Server, p: &str, name: &str, args: &Value) -> Option<
     let kg = &server.kg;
     let r = async {
         Ok::<Option<Value>, KgError>(Some(match name {
-                "kg_projects" => server.projects_overview().await?,
+                "kg_projects" => server.projects_overview(arg(args,"linkedOnly")?.unwrap_or(false)).await?,
             "kg_context" => {
                     let query: String = arg(args, "query")?.unwrap_or_default();
                     let files: Vec<String> = arg(args, "files")?.unwrap_or_default();
                     let task: Option<String> = arg(args, "task")?;
-                    kg.read_context(p, &query, &files, task.as_deref(), arg(args, "budget")?.unwrap_or(3000)).await?
+                    let options = kg_engine::ContextOptions {
+                        group: arg(args, "group")?,
+                        also: arg(args, "also")?.unwrap_or_default(),
+                        adaptive: arg(args, "adaptive")?.unwrap_or(false),
+                        delta: arg(args, "delta")?.unwrap_or(false),
+                        if_none_match: arg(args, "ifNoneMatch")?,
+                    };
+                    kg.read_context_with(p, &query, &files, task.as_deref(), arg(args, "budget")?.unwrap_or(3000), &options).await?
                 }
                 "kg_search" => {
                     let query: String = required(args, "query")?;

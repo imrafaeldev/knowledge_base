@@ -152,6 +152,8 @@ pub struct Report {
     pub metric: Metric,
     /// One per target, sorted by it.
     pub series: Vec<Series>,
+    /// Observations with competing values, excluded from aggregates.
+    pub conflicts: Vec<Conflict>,
 }
 
 /// Every problem of a schema's metric catalog.
@@ -420,6 +422,80 @@ pub fn record(graph: &mut Graph, input: NewMeasurement, ctx: &Ctx) -> Result<Rec
     })
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct Conflict {
+    pub metric: String,
+    pub target: String,
+    pub at: String,
+    pub environment: String,
+    pub conditions: BTreeMap<String, String>,
+    pub carriers: Vec<String>,
+}
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct Observation(
+    String,
+    String,
+    DateTime<Utc>,
+    String,
+    BTreeMap<String, String>,
+);
+
+fn observation(m: &Measurement) -> Option<Observation> {
+    Some(Observation(
+        m.metric.clone(),
+        m.target.clone(),
+        instant(&m.at).ok()?,
+        m.environment.clone(),
+        m.conditions.clone(),
+    ))
+}
+
+fn competing(
+    graph: &Graph,
+    now: crate::time::Timestamp,
+    include_inactive: bool,
+) -> BTreeMap<Observation, Conflict> {
+    let mut groups = BTreeMap::new();
+    for n in &graph.nodes {
+        if !include_inactive && crate::lifecycle::effective_status(&n.cycle, now) != Status::Active
+        {
+            continue;
+        }
+        for m in of(n) {
+            let Some(key) = observation(&m) else { continue };
+            let (first, different, ids) = groups
+                .entry(key)
+                .or_insert_with(|| (m.value, false, Vec::new()));
+            *different |= *first != m.value;
+            ids.push(n.id.clone());
+        }
+    }
+    groups
+        .into_iter()
+        .filter_map(|(key, (_, diff, mut carriers))| {
+            if !diff {
+                return None;
+            }
+            carriers.sort_unstable();
+            carriers.dedup();
+            let conflict = Conflict {
+                metric: key.0.clone(),
+                target: key.1.clone(),
+                at: key.2.to_rfc3339(),
+                environment: key.3.clone(),
+                conditions: key.4.clone(),
+                carriers,
+            };
+            Some((key, conflict))
+        })
+        .collect()
+}
+
+pub fn conflicts(graph: &Graph, now: crate::time::Timestamp) -> Vec<Conflict> {
+    competing(graph, now, false).into_values().collect()
+}
+
 /// Series of one metric, by target.
 pub fn query(graph: &Graph, schema: &Schema, q: &Query) -> Result<Report> {
     let metrics = catalog(schema)?;
@@ -433,9 +509,14 @@ pub fn query(graph: &Graph, schema: &Schema, q: &Query) -> Result<Report> {
         Some(task) => Some(tasks::task_id(task)?.0),
         None => None,
     };
+    let now = crate::time::now();
+    let conflicts = competing(graph, now, q.include_obsolete);
+    let mut excluded = BTreeMap::new();
     let mut series: BTreeMap<String, Vec<(DateTime<Utc>, Point)>> = BTreeMap::new();
     for node in &graph.nodes {
-        if node.cycle.status == Status::Obsolete && !q.include_obsolete {
+        if crate::lifecycle::effective_status(&node.cycle, now) != Status::Active
+            && !q.include_obsolete
+        {
             continue;
         }
         if task
@@ -455,6 +536,12 @@ pub fn query(graph: &Graph, schema: &Schema, q: &Query) -> Result<Report> {
                 && since.is_none_or(|s| at >= s)
                 && until.is_none_or(|u| at <= u);
             if wanted {
+                if let Some(key) = observation(&m)
+                    && let Some(conflict) = conflicts.get(&key)
+                {
+                    excluded.insert(key, conflict.clone());
+                    continue;
+                }
                 series.entry(m.target.clone()).or_default().push((
                     at,
                     Point {
@@ -488,7 +575,11 @@ pub fn query(graph: &Graph, schema: &Schema, q: &Query) -> Result<Report> {
             }
         })
         .collect();
-    Ok(Report { metric, series })
+    Ok(Report {
+        metric,
+        series,
+        conflicts: excluded.into_values().collect(),
+    })
 }
 
 // ---------------------------------------------------------------------- legacy vocabulary

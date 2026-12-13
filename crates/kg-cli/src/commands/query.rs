@@ -128,6 +128,21 @@ pub struct ContextArgs {
     /// Task id: the nodes tagged task-<id> join the briefing.
     #[arg(long, alias = "tarefa")]
     task: Option<String>,
+    /// Restrict to a domain or tag, optionally narrowed by /tag.
+    #[arg(long)]
+    group: Option<String>,
+    /// Reuse the previous briefing if its etag still matches.
+    #[arg(long)]
+    if_none_match: Option<String>,
+    /// Additional project for an authorized combined query (repeatable).
+    #[arg(long)]
+    also: Vec<String>,
+    /// Reuse entries from this complete context JSON file.
+    #[arg(long, conflicts_with_all=["if_none_match","also"])]
+    previous: Option<std::path::PathBuf>,
+    /// Break lexical ties using recent ratings.
+    #[arg(long)]
+    adaptive: bool,
     /// Estimated tokens (500 to 20000).
     #[arg(long, alias = "orcamento", default_value_t = 3000)]
     budget: usize,
@@ -266,7 +281,15 @@ pub async fn run(ctx: &Ctx, cmd: Cmd) -> Result<()> {
             if let Some(q) = a.query {
                 query = format!("{query} {q}").trim().to_string();
             }
-            print(kg.read_context(p, &query, &split_list(&a.files), a.task.as_deref(), a.budget).await?)?
+            let mut options = kg_engine::ContextOptions {
+                group: a.group, if_none_match: a.if_none_match, also: a.also,
+                adaptive: a.adaptive, delta: a.previous.is_some(),
+            };
+            if let Some(path) = a.previous {
+                let previous = serde_json::from_reader(std::fs::File::open(path)?)?;
+                options.if_none_match = Some(kg.remember_context(p, &previous)?);
+            }
+            print(kg.read_context_with(p, &query, &split_list(&a.files), a.task.as_deref(), a.budget, &options).await?)?
         }
         Cmd::Pending(a) => {
             let options = PendingOptions {

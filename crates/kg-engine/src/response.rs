@@ -205,7 +205,7 @@ pub fn compact(item: &Value) -> Value {
     out
 }
 
-/// Only the top-level `fields` asked for, plus `id` and `etag`; the ones the item lacks come back
+/// Only the top-level `fields` asked for, plus identity and status; the ones the item lacks come back
 /// in the second value.
 pub fn project(item: &Value, fields: &[String]) -> (Value, Vec<String>) {
     if fields.is_empty() {
@@ -216,7 +216,7 @@ pub fn project(item: &Value, fields: &[String]) -> (Value, Vec<String>) {
     };
     let ignored: Vec<String> = fields.iter().filter(|f| !object.contains_key(*f)).cloned().collect();
     let mut out = Map::new();
-    for key in ["id", "etag"] {
+    for key in ["id", "etag", "effectiveStatus", "status"] {
         if let Some(v) = object.get(key) {
             out.insert(key.into(), v.clone());
         }

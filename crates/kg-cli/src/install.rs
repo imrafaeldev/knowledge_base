@@ -31,6 +31,8 @@ const SKILL_FILES: &[(&str, &str)] = skill_files![
     "SKILL.md",
     "canvas.md",
     "changes.md",
+    "evidence.md",
+    "visual-review.md",
     "fluxos/apply.md",
     "fluxos/archive.md",
     "fluxos/config.md",
@@ -1077,4 +1079,13 @@ pub fn doctor(o: &Options) -> Result<Value> {
         }));
     }
     Ok(json!({"targets": report, "mcpResponds": responds, "problems": problems}))
+}
+
+#[test]
+fn distributed_skill_matches_embedded_files() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/kg");
+    for (file, content) in SKILL_FILES {
+        let distributed = std::fs::read_to_string(base.join(file)).unwrap();
+        assert!(distributed == *content, "skill drift in {file}");
+    }
 }

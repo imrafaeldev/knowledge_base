@@ -180,14 +180,20 @@ pub(crate) async fn read(kg: &Kg, uri: &Uri) -> Result<(&'static str, String), K
     let project = uri.project.as_str();
     match &uri.target {
         Target::Node(id) => {
-            let (graph, _) = kg.graph(project).await?;
+            let (graph, _) = kg.evidence_graph(project).await?;
             let node = graph
                 .node(id)
                 .ok_or_else(|| KgError::not_found(format!("node not found: {id}")).at("id"))?;
+            let now = time::now();
+            let active: BTreeSet<_> = graph.nodes.iter()
+                .filter(|n| effective_status(&n.cycle, now) == kg_core::Status::Active)
+                .map(|n| n.id.as_str()).collect();
             let relations: Vec<String> = graph
                 .edges
                 .iter()
                 .filter(|e| e.from == node.id || e.to == node.id)
+                .filter(|e| effective_status(&e.cycle, now) == kg_core::Status::Active
+                    && active.contains(e.from.as_str()) && active.contains(e.to.as_str()))
                 .map(|e| {
                     let (arrow, other) = if e.from == node.id {
                         ("→", &e.to)
@@ -203,7 +209,7 @@ pub(crate) async fn read(kg: &Kg, uri: &Uri) -> Result<(&'static str, String), K
             Ok(("text/markdown", node_markdown(node, &relations)))
         }
         Target::Edge(id) => {
-            let (graph, _) = kg.graph(project).await?;
+            let (graph, _) = kg.evidence_graph(project).await?;
             let edge = graph
                 .edges
                 .iter()

@@ -18,6 +18,13 @@ cargo run --locked -p kg-cli -- --database-url sqlite:knowledge-base.db serve
 Abra <http://127.0.0.1:7420>. O banco SQLite é criado localmente. Use `kg mcp`
 para servir pelo protocolo MCP via stdio e `kg --help` para ver os comandos.
 
+## Contexto para agentes
+
+Use `kg context "assunto" --file caminho --budget 1000` ou `kg_context`.
+O [guia de contexto](docs/contexto-kg.md) detalha quarentena, grupos,
+deltas por `etag`, conflitos, ranking adaptativo e benchmarks. A descoberta Git
+usa `KG_AUTO_ROOTS`. Consultas conjuntas exigem pares explícitos em `KG_CONTEXT_LINKS`.
+
 ## Configuração inicial
 
 No primeiro uso sem banco configurado, `kg serve` mostra o assistente

@@ -36,7 +36,7 @@ impl Kg {
 
     /// Series of one metric over the whole graph.
     pub async fn measurements(&self, project: &str, query: &Query) -> Result<Report> {
-        let (graph, _) = self.graph(project).await?;
+        let (graph, _) = self.evidence_graph(project).await?;
         measurements::query(&graph, &self.schema(project).await?, query)
     }
 }
