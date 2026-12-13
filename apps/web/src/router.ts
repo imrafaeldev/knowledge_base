@@ -137,6 +137,32 @@ export function setParams(values: Query, opts: { push?: boolean } = {}) {
   }, opts.push);
 }
 
+/** A prévia atualiza a URL sem substituir a consulta confirmada no histórico. */
+export function setSearchTerm(term: string, confirmed: boolean) {
+  const { view, query } = currentRoute();
+  if (view !== "search") return;
+  const current = query.get("q") ?? "";
+  const { kgSearchCheckpoint, ...state } = history.state ?? {};
+  if (term === current && (!confirmed || kgSearchCheckpoint === undefined)) return;
+
+  const base = location.hash.split("?")[0];
+  const urlFor = (value: string) => {
+    const next = new URLSearchParams(query);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    return `${location.pathname}${location.search}${base}${queryString(next)}`;
+  };
+  const checkpoint: string = kgSearchCheckpoint ?? current;
+  if (confirmed) {
+    history.replaceState(state, "", urlFor(checkpoint));
+    if (term !== checkpoint) history.pushState(null, "", urlFor(term));
+  } else {
+    history.replaceState({ ...state, kgSearchCheckpoint: checkpoint }, "", urlFor(term));
+  }
+  liveHref = location.href;
+  emit();
+}
+
 type Setter<T> = (value: T, opts?: { push?: boolean }) => void;
 
 /** Parâmetro de texto da URL; `fallback` quando ausente (e o valor igual ao padrão sai da URL). */

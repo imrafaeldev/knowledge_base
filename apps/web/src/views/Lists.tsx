@@ -4,7 +4,7 @@ import { StatusChip } from "../components/common";
 import { Async, Empty, List, ListItem, ScreenHeader, Tabs } from "../components/ui";
 import { useApi } from "../data";
 import { ago, clock, day, natureLabel, operationLabel, T, when } from "../i18n";
-import { nodeHref, useUrlParam } from "../router";
+import { href, nodeHref, useUrlParam } from "../router";
 
 const PENDING_FILTERS = ["all", "suspect", "expired"] as const;
 
@@ -114,6 +114,23 @@ export function JournalView({ project }: { project: string }) {
   );
 }
 
+function journalHref(project: string, event: JournalEntry) {
+  if (!event.id || ["delete", "remove", "remover", "unlink", "desligar"].includes(event.operation)) return undefined;
+  switch (event.nature) {
+    case "node":
+    case "no":
+    case "edge":
+    case "aresta":
+      return nodeHref(project, event.id);
+    case "canvas": return href(project, "canvas", event.id);
+    case "change": return href(project, "changes", event.id);
+    case "task":
+    case "tarefa":
+      return href(project, "tasks", event.id);
+    case "spec": return href(project, "specs", event.id);
+  }
+}
+
 function JournalList({ project, entries }: { project: string; entries: JournalEntry[] }) {
   const days = useMemo(() => {
     const out = new Map<string, JournalEntry[]>();
@@ -129,21 +146,24 @@ function JournalList({ project, entries }: { project: string; entries: JournalEn
         <section key={d}>
           <h3>{d}</h3>
           <ul>
-            {list.map((e, i) => (
-              <li key={`${e.at}-${e.id}-${i}`}>
-                <time dateTime={e.at} title={when(e.at)}>
-                  {clock(e.at)}
-                </time>
-                <span className={`op op-${e.operation}`}>{operationLabel(e.operation)}</span>
-                <a href={nodeHref(project, e.id)} className="id" title={natureLabel(e.nature)}>
-                  {e.id}
-                </a>
-                <span className="muted">
-                  {e.by}
-                  {e.task ? ` · ${e.task}` : ""}
-                </span>
-              </li>
-            ))}
+            {list.map((e, i) => {
+              const target = journalHref(project, e);
+              return (
+                <li key={`${e.at}-${e.id}-${i}`}>
+                  <time dateTime={e.at} title={when(e.at)}>
+                    {clock(e.at)}
+                  </time>
+                  <span className={`op op-${e.operation}`}>{operationLabel(e.operation)}</span>
+                  {target
+                    ? <a href={target} className="id" title={natureLabel(e.nature)}>{e.id}</a>
+                    : <span className="id" title={natureLabel(e.nature)}>{e.id}</span>}
+                  <span className="muted">
+                    {e.by}
+                    {e.task ? ` · ${e.task}` : ""}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}

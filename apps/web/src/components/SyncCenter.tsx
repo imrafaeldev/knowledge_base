@@ -28,6 +28,16 @@ const labels: Record<string, string> = {
   workflow: "Fluxo de Change",
   specs: "Spec via Change",
 };
+const removal: Record<string, { label: string; effect: string }> = {
+  nodes: { label: "Invalidar nó", effect: "O nó será marcado como obsoleto, sem apagar seu histórico." },
+  edges: { label: "Invalidar relação", effect: "A relação será marcada como obsoleta, sem apagar seu histórico." },
+  domains: { label: "Remover domínio", effect: "O domínio será retirado do vocabulário do projeto." },
+  canvases: { label: "Remover Canvas", effect: "O Canvas e suas revisões serão removidos." },
+  tasks: { label: "Fechar tarefa", effect: "A tarefa será encerrada, mantendo seu dossiê." },
+  measurements: { label: "Remover medição", effect: "A medição selecionada será removida do nó." },
+  changes: { label: "Cancelar Change", effect: "A Change será cancelada, mantendo seu histórico." },
+  specs: { label: "Cancelar Change", effect: "A Change será cancelada; a especificação vigente não será alterada." },
+};
 const templates: Record<string, Row> = {
   nodes: {
     type: "concept",
@@ -386,6 +396,7 @@ export function SyncCenter({ project }: { project: string }) {
   }, [project]);
   const items = snapshot?.queue ?? [];
   const rows = snapshot && f ? records(snapshot, f.entity) : [];
+  const removalAction = f?.action === "delete" ? removal[f.entity] : undefined;
   const start = (entity: string, action: Form["action"]) =>
     update(form(entity, entity === "workflow" ? "update" : action, null));
   const run = async (job: () => Promise<void>) => {
@@ -449,7 +460,21 @@ export function SyncCenter({ project }: { project: string }) {
                 onSubmit={(e) => {
                   e.preventDefault();
                   void run(async () => {
-                    await queue(project, mutation(f), f.replace);
+                    const op = mutation(f);
+                    if (removalAction) {
+                      const revision = f.base?.revision ?? f.base?.revisao;
+                      const target = f.entity === "measurements"
+                        ? [op.entityId, f.base?.metric, f.base?.at].join(" · ")
+                        : op.entityId;
+                      const details = [
+                        `${removalAction.label}: ${target}`,
+                        `Projeto: ${project}`,
+                        ...(revision == null ? [] : [`Revisão: ${revision}`]),
+                        removalAction.effect,
+                      ];
+                      if (!confirm(details.join("\n"))) return;
+                    }
+                    await queue(project, op, f.replace);
                     reset();
                     say("Salvo neste dispositivo.");
                   });
@@ -472,17 +497,7 @@ export function SyncCenter({ project }: { project: string }) {
                     {f.entity !== "metrics" && (
                       <option value="update">{f.entity === "tasks" ? "Vincular" : "Editar"}</option>
                     )}
-                    {f.entity !== "metrics" && f.entity !== "workflow" && (
-                      <option value="delete">
-                        {f.entity === "tasks"
-                          ? "Fechar"
-                          : f.entity === "changes" || f.entity === "specs"
-                            ? "Cancelar"
-                            : f.entity === "nodes" || f.entity === "edges"
-                              ? "Invalidar"
-                              : "Remover"}
-                      </option>
-                    )}
+                    {removal[f.entity] && <option value="delete">{removal[f.entity].label}</option>}
                   </select>
                 </div>
                 {f.entity === "specs" && (
@@ -613,7 +628,7 @@ export function SyncCenter({ project }: { project: string }) {
                     Descartar rascunho
                   </button>
                   <button disabled={busy} type="submit">
-                    Salvar localmente
+                    {removalAction?.label ?? "Salvar localmente"}
                   </button>
                 </div>
               </form>

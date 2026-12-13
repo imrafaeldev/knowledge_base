@@ -8,7 +8,7 @@ import { Loading, Notice, ScreenHeader, Sheet, Failure } from "../../components/
 import { useQuery } from "../../data";
 import { T } from "../../i18n";
 import { openSheet, useMobile } from "../../layers";
-import { setParams, useUrlList, useUrlParam } from "../../router";
+import { setParams, setSearchTerm, useUrlList, useUrlParam } from "../../router";
 import { Facets, facetLabel } from "./Facets";
 import { Featured } from "./Featured";
 import {
@@ -32,16 +32,9 @@ const TYPING_MS = 150;
 const SHEET = "busca-filtros";
 const NAVIGABLE = ".pb-dest-titulo a, .pb-link";
 
-/** Guarda o último valor não vazio: a tela continua mostrando o resultado anterior enquanto o novo carrega. */
-function useLatest<V>(value: V | undefined): V | undefined {
-  const last = useRef<V>(undefined);
-  if (value !== undefined) last.current = value;
-  return value ?? last.current;
-}
-
 export function SearchView({ project }: { project: string }) {
   const mobile = useMobile();
-  const [q, setQ] = useUrlParam("q");
+  const [q] = useUrlParam("q");
   const [natureza, setNatureza] = useUrlList("natureza");
   const [tipos, setTipos] = useUrlList("tipos");
   const [dominios, setDominios] = useUrlList("dominios");
@@ -65,21 +58,23 @@ export function SearchView({ project }: { project: string }) {
   // campo de busca: digitar troca a URL sem empilhar; Enter empilha (Voltar desfaz a busca)
   const [text, setText] = useState(q);
   const written = useRef(q);
+  const projectOfText = useRef(project);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (q !== written.current) {
+    if (q !== written.current || projectOfText.current !== project) {
+      projectOfText.current = project;
       written.current = q;
       setText(q);
     }
-  }, [q]);
+  }, [project, q]);
   useEffect(() => {
     if (text === written.current) return;
     const id = setTimeout(() => {
       written.current = text;
-      setQ(text);
+      setSearchTerm(text, false);
     }, TYPING_MS);
     return () => clearTimeout(id);
-  }, [text, setQ]);
+  }, [project, text]);
   useEffect(() => {
     if (!q && !mobile) field.current?.focus();
     // só na abertura da tela
@@ -95,7 +90,7 @@ export function SearchView({ project }: { project: string }) {
   const filters = toFilters(selection);
   const main = useQuery(["search", project, term, filters, limit], (signal) =>
     api.searchReport(project, term, limit, filters, signal));
-  const report = useLatest(main.data);
+  const report = main.data;
   const domains = report?.domains ?? [];
   const counts = useMemo(() => {
     if (!report?.facets) return undefined;
@@ -163,7 +158,7 @@ export function SearchView({ project }: { project: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           written.current = text;
-          setQ(text, { push: true });
+          setSearchTerm(text, true);
         }}
       >
         <Icon name="lupa" />
@@ -196,10 +191,8 @@ export function SearchView({ project }: { project: string }) {
           </Sheet>
         </div>
         <section className="pb-centro" aria-busy={main.loading || main.refreshing}>
-          <p className="pb-total" role="status" aria-live="polite">
-            {report ? S.total(total, term) : S.loading}
-          </p>
-          {main.error && !report && <Failure error={main.error} retry={main.reload} />}
+          {report && <p className="pb-total" role="status">{S.total(total, term)}</p>}
+          {main.error && <Failure error={main.error} retry={main.reload} />}
           {!report && !main.error && <Loading what={S.loading} />}
           {report && <Warning report={report} term={term} filtered={hasFilters(selection)} onClear={clearFilters} />}
           {featured && (

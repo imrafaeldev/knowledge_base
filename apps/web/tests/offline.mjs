@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { once } from "node:events";
 import { createServer } from "node:net";
+import { checkJournal } from "./journal.mjs";
+import { checkSearch } from "./search.mjs";
 
 const tmp = mkdtempSync(join(tmpdir(), "kg-pwa-"));
 const db = ["--database-url", "sqlite:" + join(tmp, "test.db")];
@@ -126,8 +128,34 @@ try {
   const graph = await (await fetch(url + "/graph")).json();
   assert.equal(graph.nodes.find((n) => n.id === "concept:local-graph").domain, "offline");
   assert.equal(graph.tasks["offline-test"].state, "open");
+  await checkSearch(browser, origin, "sync-test");
+  await checkJournal(browser, origin, "sync-test", kg, db);
+
+  await context.setOffline(true);
+  await click("Nova edição");
+  await dialog.getByLabel("Operação", { exact: true }).selectOption("delete");
+  const record = dialog.getByLabel("Registro");
+  const option = record.locator("option").filter({ hasText: "concept:test-offline" });
+  await record.selectOption(await option.getAttribute("value"));
+  let prompt;
+  page.once("dialog", async (confirmation) => {
+    prompt = confirmation.message();
+    await confirmation.dismiss();
+  });
+  await click("Invalidar nó");
+  assert.match(prompt, /Invalidar nó: concept:test-offline\nProjeto: sync-test\n.*obsoleto/);
+  await dialog.getByText(/^0 pendente/).waitFor();
+  await record.waitFor();
+  page.once("dialog", (confirmation) => confirmation.accept());
+  await click("Invalidar nó");
+  await dialog.getByText(/^1 pendente/).waitFor();
+  await context.setOffline(false);
+  await dialog.getByText(/^0 pendente/).waitFor({ timeout: 20000 });
+  const invalidated = (await (await fetch(url + "/graph")).json()).nodes.find((n) => n.id === entityId);
+  assert.equal(invalidated.cycle.status, "obsolete");
+  assert.equal(invalidated.cycle.history.filter((event) => event.result === "invalid").length, 1);
   assert.deepEqual(failures, []);
-  console.log("OK • edição offline, recarga, reconexão e conflito por campo");
+  console.log("OK • edição offline, reconexão, conflito por campo e confirmação de invalidação");
 } finally {
   await browser?.close();
   if (server.exitCode === null) {
