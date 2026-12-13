@@ -1,0 +1,76 @@
+.kg-sync {
+  margin: auto;
+  width: min(43rem, 94vw);
+  max-height: 90dvh;
+  background: var(--sup-0, #131923);
+  color: inherit;
+  border: 1px solid var(--line, #68758a);
+  border-radius: 1rem;
+  padding: 1.2rem;
+}
+.kg-sync::backdrop {
+  background: #060d1ab8;
+}
+.kg-sync .sync-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-block: 0.75rem;
+}
+.kg-sync h2 {
+  font-size: 1.12rem;
+}
+.kg-sync label {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.7rem;
+}
+.kg-sync article {
+  border-block-start: 1px solid var(--line, #68758a);
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.kg-sync pre {
+  max-height: 14rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.kg-sync :is(input, select, textarea, button),
+.kg-edit {
+  background: var(--sup-1, #20293a);
+  color: inherit;
+  border: 1px solid var(--line, #68758a);
+  border-radius: 0.5rem;
+  padding: 0.55rem;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+}
+.kg-sync textarea {
+  resize: vertical;
+  width: 100%;
+}
+.kg-sync button,
+.kg-edit {
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+.kg-sync button[type="submit"] {
+  background: #215dc0;
+  color: white;
+}
+.kg-sync button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.kg-sync fieldset {
+  min-width: 0;
+}
+.kg-sync input[type="radio"] {
+  justify-self: start;
+}
+.kg-sync label:has(select) {
+  grid-template-columns: minmax(0, 1fr);
+}

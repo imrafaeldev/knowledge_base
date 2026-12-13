@@ -2,9 +2,8 @@
 //! executor and of the orchestrator, and the six flows (`kg:config`, `explore`, `propose`, `apply`, `verify`,
 //! `archive`).
 //!
-//! The adapters receive a [`Texts`] by parameter. [`Texts::bundled`] embeds the ones in `skills/kg/`; to point the
-//! generated files at other versions (for instance the English ones of the CLI's assets), change the six
-//! `include_str!` paths below or build a [`Texts`] by hand.
+//! The adapters receive a [`Texts`] by parameter. [`Texts::bundled`] embeds the CLI's skill assets so generated
+//! agents and commands use the same MCP interface as the installed skill.
 
 use std::collections::BTreeMap;
 
@@ -24,38 +23,38 @@ pub struct Texts {
 }
 
 impl Texts {
-    /// The texts of `skills/kg/`, embedded in the binary.
+    /// The CLI skill texts, embedded in the binary.
     pub fn bundled() -> Self {
         let flows: [(&str, &str); 6] = [
             (
                 "config",
-                include_str!("../../../../skills/kg/fluxos/config.md"),
+                include_str!("../../../kg-cli/assets/skill/fluxos/config.md"),
             ),
             (
                 "explore",
-                include_str!("../../../../skills/kg/fluxos/explore.md"),
+                include_str!("../../../kg-cli/assets/skill/fluxos/explore.md"),
             ),
             (
                 "propose",
-                include_str!("../../../../skills/kg/fluxos/propose.md"),
+                include_str!("../../../kg-cli/assets/skill/fluxos/propose.md"),
             ),
             (
                 "apply",
-                include_str!("../../../../skills/kg/fluxos/apply.md"),
+                include_str!("../../../kg-cli/assets/skill/fluxos/apply.md"),
             ),
             (
                 "verify",
-                include_str!("../../../../skills/kg/fluxos/verify.md"),
+                include_str!("../../../kg-cli/assets/skill/fluxos/verify.md"),
             ),
             (
                 "archive",
-                include_str!("../../../../skills/kg/fluxos/archive.md"),
+                include_str!("../../../kg-cli/assets/skill/fluxos/archive.md"),
             ),
         ];
         Self {
-            common: include_str!("../../../../skills/kg/papeis/comum.md").into(),
-            executor: include_str!("../../../../skills/kg/papeis/executor.md").into(),
-            orchestrator: include_str!("../../../../skills/kg/papeis/orquestrador.md").into(),
+            common: include_str!("../../../kg-cli/assets/skill/papeis/comum.md").into(),
+            executor: include_str!("../../../kg-cli/assets/skill/papeis/executor.md").into(),
+            orchestrator: include_str!("../../../kg-cli/assets/skill/papeis/orquestrador.md").into(),
             flows: flows
                 .into_iter()
                 .map(|(name, text)| (name.to_string(), text.to_string()))
@@ -79,5 +78,19 @@ impl Texts {
 
     pub fn flow(&self, name: &str) -> &str {
         self.flows.get(name).map(String::as_str).unwrap_or("")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Texts;
+
+    #[test]
+    fn bundled_texts_use_rust_mcp_names() {
+        let texts = Texts::bundled();
+        assert!(texts.flow("explore").contains("kg_context`"));
+        assert!(texts.flow("apply").contains("kg_orchestrate_plan`"));
+        assert!(texts.common.contains("kg_about_file`"));
+        assert!(texts.orchestrator.contains("kg_orchestrate_plan`"));
     }
 }

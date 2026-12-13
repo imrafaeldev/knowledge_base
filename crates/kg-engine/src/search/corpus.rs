@@ -300,6 +300,8 @@ impl Doc {
 
 pub(crate) struct Corpus {
     pub docs: Vec<Doc>,
+    pub edges: Vec<Edge>,
+    pub domains: Value,
     /// Sorted stems of the whole corpus.
     pub vocab: Vec<String>,
     means: HashMap<(Kind, usize), f64>,
@@ -452,6 +454,8 @@ impl Corpus {
         let vocab: Vec<String> = vocab.into_iter().map(str::to_string).collect();
         Self {
             docs,
+            edges: Vec::new(),
+            domains: Value::Null,
             vocab,
             means,
             synonyms: synonym_map(synonyms),

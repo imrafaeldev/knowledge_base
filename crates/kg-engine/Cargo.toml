@@ -20,3 +20,6 @@ shlex.workspace = true
 tokio.workspace = true
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 tracing.workspace = true
+
+[dev-dependencies]
+kg-store = { workspace = true, features = ["turso"] }

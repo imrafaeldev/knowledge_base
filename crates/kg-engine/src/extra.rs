@@ -121,13 +121,13 @@ impl Kg {
         self.project(project).await?;
         let ids = self.id_map(project).await?;
         let mut out = Vec::new();
-        for meta in self
+        for doc in self
             .store
-            .list_documents(project, Some(CANVAS_KIND))
+            .current_documents(project, CANVAS_KIND)
             .await
             .map_err(store_error)?
         {
-            let Some(name) = meta
+            let Some(name) = doc.meta
                 .id
                 .strip_prefix("canvas/")
                 .and_then(|r| r.strip_suffix(".json"))
@@ -137,14 +137,6 @@ impl Kg {
             if name.contains('/') || name.starts_with('.') {
                 continue;
             }
-            let Some(doc) = self
-                .store
-                .get_document(project, CANVAS_KIND, &meta.id)
-                .await
-                .map_err(store_error)?
-            else {
-                continue;
-            };
             let Ok(v) = serde_json::from_str::<Value>(&doc.body) else {
                 continue;
             };

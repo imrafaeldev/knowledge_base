@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "knowledge/viewer/config.html"
+        ],
+        "createdAt": "2026-12-11T12:59:04.361Z",
+        "reason": "Codex: o painel usa o fundo #f6f4ef do tema Papel já definido em apps/web/src/themes.css e knowledge/viewer/app.css; a cor já existia no commit d26ff3b."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "knowledge/viewer/config.css"
+        ],
+        "createdAt": "2026-12-11T13:45:07.833Z",
+        "reason": "Codex: .cf-avisos estiliza a lista de alertas do preview com o token semântico --atencao, conforme config.js. A lista não é um cartão."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "knowledge/viewer/config.css"
+        ],
+        "createdAt": "2026-12-11T13:45:07.947Z",
+        "reason": "Codex: a linha inferior é o indicador da aba ativa em #cf-abas button[aria-selected=true]; somente os cantos superiores da aba são arredondados."
+      }
+    ]
+  }
+}

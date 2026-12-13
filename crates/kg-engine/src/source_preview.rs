@@ -19,19 +19,49 @@ impl Kg {
             return Err(KgError::invalid("informe 'item' e o índice da fonte").at("item"));
         }
         let root = self.root(project).await?;
-        let graph = self.graph(project).await?.0;
         let id_map = self.id_map(project).await?;
         let current = id_map.get(item).map(String::as_str).unwrap_or(item);
-        let (nature, source) = if let Some(node) = graph.nodes.iter().find(|n| n.id == current) {
+        let node = self.store().get_node(project, current).await.map_err(crate::store_error)?;
+        let edge = if node.is_none() {
+            let direct = self.store().get_edge(project, item).await.map_err(crate::store_error)?;
+            if direct.is_some() {
+                direct
+            } else {
+                let parts: Vec<_> = item.split('|').collect();
+                if parts.len() == 3 {
+                    let from = id_map.get(parts[0]).map(String::as_str).unwrap_or(parts[0]);
+                    let to = id_map.get(parts[2]).map(String::as_str).unwrap_or(parts[2]);
+                    let edges = self.store().edges_between(project, from, to).await.map_err(crate::store_error)?;
+                    find_edge(&edges, item, &id_map).cloned()
+                } else {
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        let canvas = if node.is_none() && edge.is_none() {
+            let doc = if !item.contains('/') && !item.starts_with('.') {
+                self.store().get_document(project, crate::extra::CANVAS_KIND, &crate::extra::canvas_path(item))
+                    .await.map_err(crate::store_error)?
+            } else {
+                None
+            };
+            let direct = doc.and_then(|doc| serde_json::from_str::<Value>(&doc.body).ok())
+                .filter(|doc| doc.get("id").and_then(Value::as_str).unwrap_or(item) == item);
+            match direct {
+                Some(doc) => Some(doc),
+                None => self.canvases(project).await?.into_iter()
+                    .find(|(canvas, _)| canvas.id == item).map(|(_, doc)| doc),
+            }
+        } else {
+            None
+        };
+        let (nature, source) = if let Some(node) = node {
             ("node", source_at(&node.sources, item, index)?)
-        } else if let Some(edge) = find_edge(&graph.edges, item, &id_map) {
+        } else if let Some(edge) = edge {
             ("edge", source_at(&edge.sources, item, index)?)
-        } else if let Some((_, doc)) = self
-            .canvases(project)
-            .await?
-            .into_iter()
-            .find(|(canvas, _)| canvas.id == item)
-        {
+        } else if let Some(doc) = canvas {
             let raw = doc["fontes"]
                 .as_array()
                 .ok_or_else(|| KgError::not_found(format!("item not found: {item}")))?;
@@ -145,6 +175,49 @@ fn find_edge<'a>(
             && edge.to == to
             && (edge.kind == kind || canvas_markdown::legacy_relation_name(&edge.kind) == kind)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::WriteMeta;
+    use kg_core::ops::{NewEdge, NewNode};
+
+    #[tokio::test]
+    async fn preview_resolves_nodes_legacy_edges_and_canvas_ids() {
+        let store = kg_store::open("sqlite::memory:", Default::default()).await.unwrap();
+        let kg = Kg::new(store.clone());
+        kg.create_project("p", None, None).await.unwrap();
+        let meta = WriteMeta { by: Some("test".into()), ..Default::default() };
+        let source: Source = serde_json::from_value(json!({"kind":"conversation", "reference":"evidence"})).unwrap();
+        let mut nodes = Vec::new();
+        for title in ["Alpha", "Beta"] {
+            nodes.push(kg.add_node("p", NewNode {
+                kind: "concept".into(), title: title.into(), summary: format!("{title} summary"),
+                sources: vec![source.clone()], ..Default::default()
+            }, &meta).await.unwrap());
+        }
+        let edge = kg.link("p", NewEdge {
+            from: nodes[0].id.clone(), to: nodes[1].id.clone(), kind: "depends-on".into(),
+            description: "Alpha depends on beta".into(), sources: vec![source], ..Default::default()
+        }, &meta).await.unwrap().edge;
+        store.put_document("p", "legacy", "id-map", "application/json",
+            &json!({"conceito:antigo": nodes[0].id}).to_string()).await.unwrap();
+        let node = kg.source_preview("p", "conceito:antigo", 0).await.unwrap();
+        assert_eq!(node["nature"], "node");
+        assert_eq!(node["state"], "not-local");
+        let legacy_edge = format!("conceito:antigo|depende-de|{}", nodes[1].id);
+        assert_eq!(kg.source_preview("p", &edge.id, 0).await.unwrap()["nature"], "edge");
+        assert_eq!(kg.source_preview("p", &legacy_edge, 0).await.unwrap()["nature"], "edge");
+        assert!(kg.source_preview("p", &nodes[0].id, 2).await.is_err());
+        store.put_document("p", "legacy/canvas", "canvas/file.json", "application/json",
+            &json!({"id":"different", "fontes":[{"tipo":"conversa","referencia":"evidence"}]}).to_string()).await.unwrap();
+        assert_eq!(kg.source_preview("p", "different", 0).await.unwrap()["nature"], "canvas");
+        assert!(kg.source_preview("p", "file", 0).await.is_err());
+        store.put_document("p", "legacy/canvas", "canvas/.revisoes/old/1.json", "application/json",
+            &json!({"fontes":[{"tipo":"conversa","referencia":"private history"}]}).to_string()).await.unwrap();
+        assert!(kg.source_preview("p", ".revisoes/old/1", 0).await.is_err());
+    }
 }
 
 fn canonicalize_or_missing(path: &Path) -> std::io::Result<PathBuf> {

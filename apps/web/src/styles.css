@@ -415,6 +415,10 @@ main {
   .app {
     padding-bottom: var(--nav-altura);
   }
+  /* O grafo já tem barra própria; as ações do app ficam no cabeçalho de Início. */
+  .tela-graph > .topo {
+    display: none;
+  }
   .nav-movel {
     display: flex;
     position: fixed;
@@ -533,10 +537,6 @@ main {
   }
   .folha {
     top: 0;
-  }
-  /* o grafo ocupa a tela toda: sem o cabeçalho do app (o grafo tem a própria barra, e Início fica na barra inferior) */
-  .app.altura-cheia .topo {
-    display: none;
   }
 }
 

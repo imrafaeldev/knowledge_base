@@ -317,11 +317,36 @@ impl Ctx<'_> {
 
     fn install_mcp(&mut self, target: &str) -> Result<&'static str> {
         let c = self.config(target);
-        let (state, _) = self.read_mcp(target)?;
+        let (state, current) = self.read_mcp(target)?;
         // `state` is "absent", "outdated", "current" or "user"
         if state == "user" && !self.o.force {
             self.log.push(format!(
                 "  MCP: a user 'kg' entry already exists in {}; kept (use --force to replace)",
+                c.display()
+            ));
+            return Ok("kept");
+        }
+        let existing_database = if target == "codex" {
+            current.as_str().is_some_and(|text| {
+                text.contains("KG_DATABASE_URL") || text.contains("KG_DATABASE_TOKEN")
+            })
+        } else {
+            let env = if target == "opencode" { "environment" } else { "env" };
+            current.get(env).is_some_and(|values| {
+                values.get("KG_DATABASE_URL").is_some() || values.get("KG_DATABASE_TOKEN").is_some()
+            })
+        };
+        let existing_token = if target == "codex" {
+            current.as_str().is_some_and(|text| text.contains("KG_DATABASE_TOKEN"))
+        } else {
+            let env = if target == "opencode" { "environment" } else { "env" };
+            current.get(env).and_then(|values| values.get("KG_DATABASE_TOKEN")).is_some()
+        };
+        if state == "managed" && existing_database
+            && (self.o.database_url.is_none() || existing_token)
+        {
+            self.log.push(format!(
+                "  MCP: existing database configuration in {} kept; review it before replacing",
                 c.display()
             ));
             return Ok("kept");
@@ -890,13 +915,48 @@ fn prune_empty_dirs(dir: &Path) {
 pub fn install(o: &Options) -> Result<Value> {
     let mut c = Ctx::new(o);
     let mut result = Map::new();
-    for t in targets(&c.dirs.home, &o.targets)? {
+    let selected = targets(&c.dirs.home, &o.targets)?;
+    if o.project_dir.is_some()
+        && selected.iter().any(|target| target == "claude")
+        && o.database_url.as_deref().is_some_and(|url| {
+            url.starts_with("postgres://")
+                || url.starts_with("postgresql://")
+                || url.contains("authToken=")
+        })
+    {
+        bail!("refusing to place a database URL with possible credentials in project configuration; use the private wizard configuration");
+    }
+    for t in selected {
         c.log.push(format!("{t}:"));
         result.insert(t.clone(), c.install_mcp(&t)?.into());
         c.install_skill(&t)?;
         c.install_hooks(&t)?;
     }
     Ok(json!({"targets": result, "log": c.log, "dryRun": o.dry_run}))
+}
+
+#[cfg(test)]
+mod setup_tests {
+    use super::*;
+
+    #[test]
+    fn existing_managed_database_configuration_is_preserved() {
+        let root = std::env::temp_dir().join(format!("kg-install-preserve-{}", std::process::id()));
+        let dirs = Dirs::under(&root);
+        let config = root.join(".config/opencode/opencode.json");
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        let original = r#"{"mcp":{"kg":{"environment":{"KG_MANAGED":"1","KG_DATABASE_URL":"postgres://u:secret@example/db"}}}}"#;
+        std::fs::write(&config, original).unwrap();
+        let options = Options {
+            targets: vec!["opencode".into()], project_dir: None, project: None,
+            database_url: None, force: false, dry_run: false,
+            binary: PathBuf::from("/tmp/kg"), dirs: Some(dirs), hooks_off: true,
+        };
+        let mut context = Ctx::new(&options);
+        assert_eq!(context.install_mcp("opencode").unwrap(), "kept");
+        assert_eq!(std::fs::read_to_string(config).unwrap(), original);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }
 
 pub fn uninstall(o: &Options) -> Result<Value> {

@@ -46,22 +46,27 @@ export function MobilePreview() {
     <div ref={card} className="previa-no" role="region" aria-label={T.graph.preview}>
       <div className="previa-alca" onPointerDown={drag}>
         <span className="alca-folha" aria-hidden="true" />
-        <div className="previa-cab">
-          {node ? (
-            <>
-              <strong>{node.title}</strong>
-              <div className="chips">
-                <TypeChip type={node.type} />
-                <StatusChip status={idx.status.get(node.id) ?? "active"} />
-              </div>
-              {node.summary && <p className="previa-resumo">{node.summary}</p>}
-            </>
-          ) : (
-            <>
-              <strong>{group!.label}</strong>
-              <p className="previa-resumo">{T.graph.groupSummary(group!.members.length)}</p>
-            </>
-          )}
+        <div className="previa-linha">
+          <div className="previa-cab">
+            {node ? (
+              <>
+                <strong>{node.title}</strong>
+                <div className="chips">
+                  <TypeChip type={node.type} />
+                  <StatusChip status={idx.status.get(node.id) ?? "active"} />
+                </div>
+              </>
+            ) : (
+              <>
+                <strong>{group!.label}</strong>
+                <p className="previa-resumo">{T.graph.groupSummary(group!.members.length)}</p>
+              </>
+            )}
+          </div>
+          <button type="button" className="primario previa-detalhes" onClick={(e) => openSheet("details", e.currentTarget, "half")}>
+            <Icon name="painel" />
+            <span>{T.graph.details}</span>
+          </button>
         </div>
       </div>
       <div className="previa-acoes">
@@ -96,10 +101,6 @@ export function MobilePreview() {
             <span>{T.graph.groupToggle(state.collapsedGroups.includes(state.sel))}</span>
           </button>
         )}
-        <button type="button" className="primario" onClick={(e) => openSheet("details", e.currentTarget, "half")}>
-          <Icon name="painel" />
-          <span>{T.graph.details}</span>
-        </button>
       </div>
     </div>
   );

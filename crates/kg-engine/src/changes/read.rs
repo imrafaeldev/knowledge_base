@@ -72,11 +72,14 @@ impl Tx {
     /// Every Change with revision, progress, presentation and blocking conflicts; `states` filters. Ordered with the
     /// open ones first, then by update time and id.
     pub fn index(&self, states: &[String]) -> Result<Vec<Value>> {
-        let all = self.all_changes()?;
+        self.index_for(&self.all_changes()?, states)
+    }
+
+    pub(super) fn index_for(&self, all: &[Value], states: &[String]) -> Result<Vec<Value>> {
         let specs = self.read_specs()?;
         let resolutions = self.read_registry("conflitos")?;
         let mut out: Vec<(bool, String, String, Value)> = Vec::new();
-        for c in &all {
+        for c in all {
             let (contract, st) = (&c["contrato"], &c["estado"]);
             if !states.is_empty() && !states.iter().any(|x| x == s(st, "estado")) {
                 continue;
@@ -91,7 +94,7 @@ impl Tx {
                 "fase": st.get("fase").cloned().unwrap_or(Value::Null),
                 "tarefas": {"total": arr(contract, "tarefas").len(), "concluidas": done(c, contract)},
                 "capacidades": caps,
-                "conflitosBloqueantes": blocking(&impact::conflicts(c, &all, &specs, &resolutions)),
+                "conflitosBloqueantes": blocking(&impact::conflicts(c, all, &specs, &resolutions)),
                 "atualizadoEm": st.get("atualizadoEm").cloned().unwrap_or(Value::Null),
                 "importada": model::truthy(st.get("importada")),
                 "verificacaoDesatualizada": self.verification_outdated(c),

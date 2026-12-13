@@ -37,6 +37,8 @@ const restyle = (eles: unknown) => (eles as { updateStyle: () => void }).updateS
 
 export const MANY = 800;
 const SPACE = 64;
+const MOBILE_LEGIBLE_ZOOM = 0.6;
+const TOUCH_RADIUS = 24;
 
 // ------------------------------------------------------------------ utilidades determinísticas
 
@@ -202,6 +204,7 @@ export class GraphEngine {
   private icons = new Map<string, string>();
   private fills = new Map<string, string>();
   private labelFrame = 0;
+  private labelTimer = 0;
   private hoverTimer = 0;
   private viewportListeners = new Set<() => void>();
   private viewportFrame = 0;
@@ -209,15 +212,19 @@ export class GraphEngine {
   private holdAt = 0;
   private resizeObserver: ResizeObserver | null = null;
 
-  constructor(container: HTMLElement, handlers: EngineHandlers, opts: EngineOptions) {
+  constructor(container: HTMLElement, handlers: EngineHandlers, opts: EngineOptions, totalNodes: number) {
     this.handlers = handlers;
     this.opts = opts;
     this.tokens = readTokens();
+    const largeGraph = totalNodes > MANY;
     this.cy = cytoscape({
       container,
       minZoom: 0.05,
       maxZoom: 4,
       wheelSensitivity: 0.3,
+      hideEdgesOnViewport: largeGraph,
+      textureOnViewport: largeGraph,
+      pixelRatio: largeGraph ? 1 : undefined,
       style: this.style(),
       boxSelectionEnabled: false,
     });
@@ -245,6 +252,7 @@ export class GraphEngine {
     cy.on("tap", "node", (e) => {
       // um toque logo após segurar (menu do nó) não seleciona de novo
       if (Date.now() - this.holdAt < 400) return;
+      if (this.opts.mobile && e.originalEvent?.type.startsWith("touch") && this.tolerantTap(e.renderedPosition, true)) return;
       this.handlers.tap(e.target.id());
     });
     cy.on("tap", "edge", (e) => this.handlers.tap(e.target.id()));
@@ -255,7 +263,7 @@ export class GraphEngine {
     });
     cy.on("dbltap", "node", (e) => this.handlers.dblTap(e.target.id()));
     cy.on("taphold", "node", (e) => {
-      if (e.target.isParent()) return;
+      if (!this.opts.mobile || e.target.isParent()) return;
       this.holdAt = Date.now();
       this.handlers.hold(e.target.id());
     });
@@ -323,29 +331,39 @@ export class GraphEngine {
 
   private viewportChanged() {
     if (this.viewportFrame) return;
+    clearTimeout(this.labelTimer);
+    cancelAnimationFrame(this.labelFrame);
+    this.labelFrame = 0;
+    // Como no viewer original, atualiza rótulos e ícones quando a câmera para.
+    this.labelTimer = window.setTimeout(() => this.scheduleLabels(), 120);
     this.viewportFrame = requestAnimationFrame(() => {
       this.viewportFrame = 0;
       this.viewportListeners.forEach((l) => l());
-      this.scheduleLabels();
     });
   }
 
   /** Toque no celular "quase em cima" de um nó: seleciona o mais próximo; num aglomerado, aproxima. */
-  private tolerantTap(p: Pos): boolean {
-    const near: { n: NodeSingular; d: number }[] = [];
-    this.cy.nodes(":childless").forEach((n) => {
+  private tolerantTap(p: Pos | undefined, onNode = false): boolean {
+    const z = this.cy.zoom();
+    if (!p || (onNode && z >= MOBILE_LEGIBLE_ZOOM)) return false;
+    let nearby = 0;
+    let closest: string | undefined;
+    let distance = TOUCH_RADIUS;
+    this.cy.nodes(":childless:visible").forEach((n) => {
       const q = n.renderedPosition();
-      const d = Math.hypot(q.x - p.x, q.y - p.y) - n.renderedWidth() / 2;
-      if (d < 28) near.push({ n, d });
+      const d = Math.hypot(q.x - p.x, q.y - p.y) - n.renderedOuterWidth() / 2;
+      if (d <= TOUCH_RADIUS * 2) nearby++;
+      if (d <= distance) {
+        distance = d;
+        closest = n.id();
+      }
     });
-    if (!near.length) return false;
-    near.sort((a, b) => a.d - b.d);
-    const crowded = near.filter((x) => x.d < 14).length >= 3 && this.cy.zoom() < 1.2;
-    if (crowded) {
-      this.zoomAt(p, 1.8);
+    if (z < MOBILE_LEGIBLE_ZOOM && nearby >= 4) {
+      this.zoomAt(p, Math.max(2.5, (MOBILE_LEGIBLE_ZOOM + 0.2) / z));
       return true;
     }
-    this.handlers.tap(near[0].n.id());
+    if (onNode || !closest) return false;
+    this.handlers.tap(closest);
     return true;
   }
 
@@ -1189,7 +1207,7 @@ export class GraphEngine {
     }
   }
 
-  private runLayout(force: boolean, view: GraphView, state: GraphState): boolean {
+  private runLayout(force: boolean, view: GraphView, state: GraphState, growing: boolean): boolean {
     const nodes = this.cy.nodes(":childless");
     if (!nodes.length) return false;
     if (force) {
@@ -1201,8 +1219,8 @@ export class GraphEngine {
     const first = missing.length === nodes.length;
     const grouped = state.group !== "nenhum" && state.layout === "forcas";
     if (first) this.fullLayout(view, state);
-    else if (missing.length >= 20 && missing.length > nodes.length * 0.3 && grouped) this.layoutGrouped(nodes, view, state);
-    else if (missing.length >= 20 && missing.length > nodes.length * 0.3) this.partialLayout(missing, nodes.not(missing), view, state);
+    else if (!growing && missing.length >= 20 && missing.length > nodes.length * 0.3 && grouped) this.layoutGrouped(nodes, view, state);
+    else if (!growing && missing.length >= 20 && missing.length > nodes.length * 0.3) this.partialLayout(missing, nodes.not(missing), view, state);
     else this.incremental(missing, nodes, view);
     nodes.forEach((n) => {
       this.positions.set(n.id(), { ...(n as NodeSingular).position() });
@@ -1220,9 +1238,11 @@ export class GraphEngine {
   }
 
   /** Sincroniza a visão, posiciona o que faltar e enquadra na primeira vez de cada chave de layout. */
-  render(idx: GraphIndex, view: GraphView, state: GraphState, forceLayout = false): RenderResult {
+  render(idx: GraphIndex, view: GraphView, state: GraphState, forceLayout = false, progressive = false): RenderResult {
     const cy = this.cy;
     const manyBefore = this.many;
+    const growing = progressive && this.idx?.graph.revision === idx.graph.revision
+      && this.idx.graph.nodes.length < idx.graph.nodes.length;
     this.idx = idx;
     if (manyBefore !== this.many) this.cy.style(this.style());
     this.view = view;
@@ -1245,7 +1265,7 @@ export class GraphEngine {
         }),
       );
     }
-    const first = this.runLayout(forceLayout, view, state);
+    const first = this.runLayout(forceLayout, view, state, growing && !changedKey);
     if ((first || forceLayout || changedKey || recreated !== this.recreated) && this.curved()) restyle(cy.edges());
     let densest = false;
     if ((first && !this.fitted.has(key)) || (forceLayout && cy.nodes().length)) {
@@ -1264,8 +1284,8 @@ export class GraphEngine {
         (n as NodeSingular).animate({ position: dest.get(n.id())! }, { duration: 500, easing: "ease-in-out-cubic" });
       });
     }
-    this.scheduleLabels();
     this.viewportChanged();
+    this.scheduleLabels();
     return { first, densest };
   }
 
@@ -1332,6 +1352,7 @@ export class GraphEngine {
   // -------------------------------------------------------------- rótulos inteligentes (rotulos.js)
 
   scheduleLabels() {
+    clearTimeout(this.labelTimer);
     if (this.labelFrame) return;
     this.labelFrame = requestAnimationFrame(() => {
       this.labelFrame = 0;
@@ -1357,7 +1378,7 @@ export class GraphEngine {
       n.hasClass("forcado") ||
       ((n.hasClass("viz-saida") || n.hasClass("viz-entrada")) && z >= 0.5) ||
       (n.hasClass("impacto-transitivo") && z >= 0.7);
-    const mobileSmall = this.opts.mobile && z < 0.6;
+    const mobileSmall = this.opts.mobile && z < MOBILE_LEGIBLE_ZOOM;
     const onDemand = z < 0.9;
     const candidates: { n: NodeSingular; pri: boolean }[] = [];
     nodes.forEach((n) => {
@@ -1433,32 +1454,52 @@ export class GraphEngine {
     cy.animate(target as cytoscape.AnimateOptions, { duration, easing: "ease-in-out-cubic" } as cytoscape.AnimationOptions);
   }
 
+  private availableHeight() {
+    const cy = this.cy;
+    if (!this.opts.mobile) return cy.height();
+    const container = cy.container()!;
+    const overlay = container.closest(".grafo")?.querySelector(".previa-no") ?? document.querySelector(".folha.metade");
+    const height = overlay ? overlay.getBoundingClientRect().top - container.getBoundingClientRect().top : cy.height();
+    return Math.min(cy.height(), Math.max(1, height));
+  }
+
+  /** A câmera usa só a área descoberta quando a prévia ou os detalhes estão sobre o palco. */
+  private mobileFrame(eles: Collection, padding: number | null, zoom = this.cy.zoom()) {
+    const cy = this.cy;
+    const width = cy.width();
+    const height = this.availableHeight();
+    const bb = eles.boundingBox();
+    if (padding !== null) {
+      zoom = Math.min(1.6, (width - 2 * padding) / Math.max(1, bb.w), (height - 2 * padding) / Math.max(1, bb.h));
+      zoom = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), zoom));
+    }
+    return { zoom, pan: { x: (width - (bb.x1 + bb.x2) * zoom) / 2, y: (height - (bb.y1 + bb.y2) * zoom) / 2 } };
+  }
+
   /** Enquadra tudo; no celular, sem deixar ilegível (vai à região mais conectada). Devolve se foi para a região. */
   fitAll(legible = false, animate = true): boolean {
     const cy = this.cy;
-    cy.stop();
     if (!cy.nodes().length) return false;
-    const pad = this.opts.mobile ? 20 : 40;
-    if (legible) {
-      cy.fit(cy.elements(), pad);
-      if (cy.zoom() < 0.55) {
-        const hub = (cy.nodes(":childless").toArray() as NodeSingular[]).sort((a, b) => b.degree(false) - a.degree(false) || (a.id() < b.id() ? -1 : 1))[0];
-        if (hub) {
-          cy.zoom(0.8);
-          cy.center(hub.closedNeighborhood());
-          return true;
-        }
+    cy.stop(true, false);
+    if (this.opts.mobile) {
+      let frame = this.mobileFrame(cy.elements(), 24);
+      const partial = legible && frame.zoom < MOBILE_LEGIBLE_ZOOM;
+      if (partial) {
+        const hub = cy.nodes(":childless").max((n) => n.degree(false)).ele;
+        frame = this.mobileFrame(hub.closedNeighborhood("node:childless"), null, MOBILE_LEGIBLE_ZOOM);
       }
-      return false;
+      if (animate) this.animateTo(frame, 300);
+      else cy.viewport(frame);
+      return partial;
     }
-    if (animate) this.animateTo({ fit: { eles: cy.elements(), padding: pad } }, 300);
-    else cy.fit(cy.elements(), pad);
+    if (animate) this.animateTo({ fit: { eles: cy.elements(), padding: 40 } }, 300);
+    else cy.fit(cy.elements(), 40);
     return false;
   }
 
   zoomBy(factor: number) {
     const cy = this.cy;
-    this.zoomAt({ x: cy.width() / 2, y: cy.height() / 2 }, factor);
+    this.zoomAt({ x: cy.width() / 2, y: this.availableHeight() / 2 }, factor);
   }
 
   private zoomAt(p: Pos, factor: number) {
@@ -1475,15 +1516,19 @@ export class GraphEngine {
     let eles = cy.collection();
     for (const id of ids) eles = eles.union(cy.getElementById(id));
     if (!eles.length) return;
-    if (opts.fit) this.animateTo({ fit: { eles, padding: opts.padding ?? 70 } });
-    else this.animateTo({ center: { eles }, zoom: Math.max(cy.zoom(), opts.zoomMin ?? 1.1) });
+    const zoom = Math.max(cy.zoom(), opts.zoomMin ?? 1.1);
+    if (this.opts.mobile) this.animateTo(this.mobileFrame(eles, opts.fit ? opts.padding ?? 24 : null, zoom));
+    else if (opts.fit) this.animateTo({ fit: { eles, padding: opts.padding ?? 70 } });
+    else this.animateTo({ center: { eles }, zoom });
   }
 
   /** Centraliza a seleção (ou tudo) sem forçar zoom. */
   centerOn(id: string) {
     const cy = this.cy;
     const el = id ? cy.getElementById(id) : cy.collection();
-    this.animateTo({ center: { eles: el.length ? el : cy.elements() }, zoom: cy.zoom() });
+    const eles = el.length ? el : cy.elements();
+    if (!eles.length) return;
+    this.animateTo(this.opts.mobile ? this.mobileFrame(eles, null) : { center: { eles }, zoom: cy.zoom() });
   }
 
   /** Centraliza num ponto do modelo sem mudar o zoom (minimapa). */
@@ -1554,6 +1599,7 @@ export class GraphEngine {
   destroy() {
     cancelAnimationFrame(this.labelFrame);
     cancelAnimationFrame(this.viewportFrame);
+    clearTimeout(this.labelTimer);
     clearTimeout(this.hoverTimer);
     this.viewportListeners.clear();
     this.resizeObserver?.disconnect();

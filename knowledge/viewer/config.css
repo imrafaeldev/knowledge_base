@@ -12,19 +12,22 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 body { margin: 0; background: var(--sup-0); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .cf-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--borda); }
 h1 { margin: 0; font-size: 22px; }
 h2 { margin: 24px 0 8px; font-size: 17px; }
 main { max-width: 980px; margin: 0 auto; padding: 16px 24px 64px; }
 .cf-meta { margin: 4px 0 0; color: var(--texto-3); font-size: 13px; overflow-wrap: anywhere; }
-button, select, input[type=text] {
+button, select, input[type=text], input[type=password] {
   min-height: 40px; padding: 0 12px; font: inherit; color: var(--texto); background: var(--sup-2);
   border: 1px solid var(--borda-forte); border-radius: var(--raio);
 }
 button { cursor: pointer; }
 button.primario { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); font-weight: 600; }
 button:disabled { cursor: not-allowed; opacity: .55; }
+#setup-url::placeholder { color: var(--texto-3); opacity: 1; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 #cf-status { min-height: 1.5em; margin: 0 0 12px; color: var(--texto-2); }
 #cf-status[data-tipo=erro] { color: var(--perigo); }
@@ -36,6 +39,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .cf-papel { display: grid; grid-template-columns: 140px repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; margin: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--borda); min-width: 0; }
 .cf-papel:first-of-type { border-top: 0; }
 .cf-papel legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+.cf-papel legend.vh { float: none; width: 1px; }
 .cf-nome { align-self: center; }
 .cf-nome strong { display: block; }
 .cf-nome small { color: var(--texto-3); }
@@ -60,5 +64,5 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 280px; overflow: auto; backgro
   .cf-papel { grid-template-columns: minmax(0, 1fr); }
   .cf-erro { grid-column: 1; }
   .cf-topo, main { padding-left: 16px; padding-right: 16px; }
-  button, select, input[type=text] { min-height: 44px; }
+  button, select, input[type=text], input[type=password] { min-height: 44px; }
 }

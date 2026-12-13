@@ -33,6 +33,6 @@ export default defineConfig({
       },
     }),
   ],
-  server: { host: true, proxy: { "/api": api, "/live": api } },
+  server: { host: true, proxy: { "/api/bootstrap": { target: api, changeOrigin: true }, "/api": api, "/live": api } },
   clearScreen: false,
 });

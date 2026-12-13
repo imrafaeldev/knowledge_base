@@ -17,8 +17,49 @@
   </header>
   <main id="principal">
     <p id="cf-status" role="status" aria-live="polite">Carregando…</p>
+    <section class="cf-cartao" aria-labelledby="setup-titulo">
+      <h2 id="setup-titulo">Banco de dados</h2>
+      <p class="cf-meta">Teste a conexão antes de configurar os perfis dos agentes. O teste não aplica migrações nem salva credenciais. Uma URL já configurada no host pode continuar prevalecendo; confira a instalação anterior.</p>
+      <form id="setup-teste">
+        <label id="setup-manter-label" class="cf-opcao" hidden><input id="setup-manter" type="checkbox"> Manter banco já configurado sem mostrar credenciais</label>
+        <div class="cf-campo">
+          <label for="setup-tipo">Tipo de banco</label>
+          <select id="setup-tipo">
+            <option value="sqlite" data-exemplo="sqlite:/home/usuario/.local/share/kg/kg.db">SQLite</option>
+            <option value="turso" data-exemplo="libsql://meu-banco-minha-org.turso.io">Turso</option>
+            <option value="postgres" data-exemplo="postgresql://postgres:SENHA@localhost:5432/kg">PostgreSQL local ou remoto</option>
+            <option value="neon"
+              data-exemplo="postgresql://usuario:SENHA@ep-exemplo-123456.us-east-2.aws.neon.tech/neondb?sslmode=verify-full&amp;channel_binding=require"
+              data-ajuda="Copie a URL em Connect no painel do Neon. Mantenha channel_binding=require e use sslmode=verify-full para verificar o certificado e o nome do servidor.">Neon</option>
+            <option value="supabase"
+              data-exemplo="postgresql://postgres:SENHA@db.abcdefghijklmnopqrst.supabase.co:5432/postgres?sslmode=verify-full&amp;sslrootcert=/caminho/prod-supabase.cer"
+              data-ajuda="Use a URL direta do painel do Supabase e informe em sslrootcert o caminho do certificado baixado do projeto.">Supabase</option>
+          </select>
+        </div>
+        <div class="cf-campo">
+          <label for="setup-url">URL de conexão</label>
+          <input id="setup-url" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="setup-exemplo setup-ajuda">
+          <p id="setup-exemplo" class="cf-meta">Exemplo <code></code></p>
+          <p id="setup-ajuda" class="cf-meta" hidden></p>
+        </div>
+        <div class="cf-campo">
+          <label for="setup-token">Token Turso (quando necessário)</label>
+          <input id="setup-token" type="password" autocomplete="off">
+        </div>
+        <div class="cf-acoes"><button type="submit">Testar conexão</button></div>
+        <p id="setup-resultado" role="status" aria-live="polite"></p>
+      </form>
+    </section>
     <div id="cf-abas" role="tablist" aria-label="Harnesses" hidden></div>
     <div id="cf-painel" role="tabpanel" tabindex="0" hidden></div>
+    <section id="setup-concluir" class="cf-cartao" hidden>
+      <h2>Revisar e concluir</h2>
+      <p>Os perfis alterados e o banco serão salvos na configuração privada do usuário. Dados não são migrados. Depois, aplique os perfis nos harnesses.</p>
+      <p id="setup-destino" class="cf-meta"></p>
+      <button id="setup-confirmar" type="button" class="primario">Revisar configuração</button>
+      <button id="setup-finalizar" type="button" class="primario" hidden>Verificar perfis e concluir</button>
+      <p id="setup-salvar-status" role="status" aria-live="polite"></p>
+    </section>
   </main>
 </body>
 </html>

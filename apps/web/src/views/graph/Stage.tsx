@@ -59,7 +59,7 @@ export function Stage({ box, hover, densest, onDensest }: { box: RefObject<HTMLD
         {!mobile && <FloatingToolbar />}
         {!mobile && <HoverCard store={hover} />}
       </div>
-      <StatusBar />
+      {!mobile && <StatusBar />}
     </section>
   );
 }
@@ -142,7 +142,7 @@ function Minimap() {
     };
     draw();
     return engine.onViewport(draw);
-  }, [engine, minimap]);
+  }, [engine, minimap, mobile]);
   if (!minimap || mobile) return null;
   const go = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -177,8 +177,23 @@ function Minimap() {
 // ------------------------------------------------------------------ controles
 
 function Controls() {
-  const { actions, mobile } = useGraph();
+  const { actions, engine, mobile } = useGraph();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!mobile || !open || !engine) return;
+    const close = () => setOpen(false);
+    engine.cy.on("tap", close);
+    return () => { engine.cy.off("tap", close); };
+  }, [engine, mobile, open]);
+  const run = (action: () => void) => {
+    if (mobile) setOpen(false);
+    action();
+  };
+  const fit = (
+    <button type="button" className="icone" onClick={() => run(actions.fit)} aria-label={T.graph.fit} title={T.graph.fitTitle}>
+      <Icon name="ajustar" />
+    </button>
+  );
   const buttons = (
     <>
       <button type="button" className="icone" onClick={() => actions.zoomBy(1.25)} aria-label={T.graph.zoomIn} title={T.graph.zoomInTitle}>
@@ -187,24 +202,23 @@ function Controls() {
       <button type="button" className="icone" onClick={() => actions.zoomBy(0.8)} aria-label={T.graph.zoomOut} title={T.graph.zoomOutTitle}>
         <Icon name="menos" />
       </button>
-      <button type="button" className="icone" onClick={() => actions.fit()} aria-label={T.graph.fit} title={T.graph.fitTitle}>
-        <Icon name="ajustar" />
-      </button>
-      <button type="button" className="icone" onClick={() => actions.center()} aria-label={T.graph.center} title={T.graph.centerTitle}>
+      {!mobile && fit}
+      <button type="button" className="icone" onClick={() => run(actions.center)} aria-label={T.graph.center} title={T.graph.centerTitle}>
         <Icon name="mira" />
       </button>
-      <button type="button" className="icone" onClick={() => actions.reset()} aria-label={T.graph.reset} title={T.graph.resetTitle}>
+      <button type="button" className="icone" onClick={() => run(actions.reset)} aria-label={T.graph.reset} title={T.graph.resetTitle}>
         <Icon name="redefinir" />
       </button>
-      <span className="sep" aria-hidden="true" />
-      <button type="button" className="icone" onClick={() => actions.relayout()} aria-label={T.graph.relayout} title={T.graph.relayoutTitle}>
+      {!mobile && <span className="sep" aria-hidden="true" />}
+      <button type="button" className="icone" onClick={() => run(actions.relayout)} aria-label={T.graph.relayout} title={T.graph.relayoutTitle}>
         <Icon name="rede" />
       </button>
     </>
   );
   if (mobile) {
     return (
-      <div className={`controles compactos ${open ? "abertos" : ""}`} role="toolbar" aria-label={T.graph.controls}>
+      <div className="controles compactos" role="toolbar" aria-label={T.graph.controls}>
+        {fit}
         {open && buttons}
         <button type="button" className="icone" aria-expanded={open} aria-label={T.graph.moreControls} title={T.graph.moreControls} onClick={() => setOpen(!open)}>
           <Icon name={open ? "fechar" : "reticencias"} />
@@ -327,7 +341,7 @@ function HoverCard({ store }: { store: Store<HoverInfo | null> }) {
 // ------------------------------------------------------------------ barra de status
 
 function StatusBar() {
-  const { state, idx, view, impact, path, search, changes, mobile, actions } = useGraph();
+  const { state, idx, view, impact, path, search, changes, actions } = useGraph();
   const mode = activeMode(state, (id) => idx.nodes.has(id));
   const domains = new Set(view.ids.map((id) => idx.nodes.get(id)?.domain).filter(Boolean)).size;
   const parts: string[] = [T.graph.statusView(domains, view.ids.length, view.realEdges.length)];
@@ -348,7 +362,7 @@ function StatusBar() {
       <span className="resumo-status" aria-live="polite">
         {parts.join(" · ")}
       </span>
-      {!mobile && <span className="dica">{T.graph.statusHint}</span>}
+      <span className="dica">{T.graph.statusHint}</span>
       {state.mode !== "foco" && (
         <button type="button" className="link" onClick={() => actions.exitMode()}>
           {T.graph.exit}

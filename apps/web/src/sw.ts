@@ -24,7 +24,7 @@ interface WorkerScope {
 }
 
 const sw = self as unknown as WorkerScope;
-const VERSION = "v1";
+const VERSION = "v2";
 const APP_CACHE = `kg-app-${VERSION}`;
 const DATA_CACHE = "kg-dados";
 const CACHE_HEADER = "x-kg-cache";
@@ -87,7 +87,9 @@ async function networkFirst(request: Request): Promise<Response> {
       headers.set(SAVED_HEADER, new Date().toISOString());
       const body = await copy.blob();
       const cache = await caches.open(DATA_CACHE);
-      await cache.put(request, new Response(body, { status: copy.status, statusText: copy.statusText, headers }));
+      headers.delete("content-encoding");
+      headers.delete("content-length");
+      await cache.put(request, new Response(body, { status: copy.status, statusText: copy.statusText, headers })).catch(() => {});
     }
     return response;
   });
@@ -111,6 +113,10 @@ sw.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  // Bootstrap and setup are session-specific and must never be served from cache.
+  if (url.pathname.includes("/sync/") || url.pathname.endsWith("/offline")) return;
+  if (url.origin === base.origin && (url.pathname === "/api/bootstrap" || url.pathname.startsWith("/api/setup") || url.pathname.startsWith("/api/auth/") || url.pathname === "/setup" || url.searchParams.has("setup-transition"))) return;
+  if (request.cache === "no-store" && isData(url)) return;
   if (isData(url)) {
     event.respondWith(networkFirst(request));
     return;
@@ -121,6 +127,6 @@ sw.addEventListener("fetch", (event) => {
     return;
   }
   if (manifest.includes(url.href)) {
-    event.respondWith(caches.match(request, { cacheName: APP_CACHE } as CacheQueryOptions).then((hit) => hit ?? fetch(request)));
+    event.respondWith(caches.match(request, { cacheName: APP_CACHE, ignoreVary: true } as CacheQueryOptions).then((hit) => hit ?? fetch(request)));
   }
 });

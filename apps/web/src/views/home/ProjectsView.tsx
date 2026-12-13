@@ -1,4 +1,6 @@
 // Tela Projetos (home.html do viewer): um cartão por projeto com totais, indicadores e trilhas.
+import { useEffect, useState } from "react";
+import { download, savedProjects } from "../../snapshots";
 import { Async, ScreenHeader } from "../../components/ui";
 import { useApi } from "../../data";
 import { fmt, T } from "../../i18n";
@@ -8,7 +10,24 @@ import "../../styles/home.css";
 const P = T.projects;
 
 export function ProjectsView() {
-  const projects = useApi("projects");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [busy, setBusy] = useState("");
+  const [failed, setFailed] = useState("");
+  useEffect(() => { void savedProjects().then(setSaved).catch(() => {}); }, []);
+  async function save(name: string) {
+    setBusy(name);
+    setFailed("");
+    try {
+      await download(name);
+      setSaved(await savedProjects());
+    } catch {
+      setFailed(name);
+    } finally {
+      setBusy("");
+    }
+  }
+  const projects = useApi("projectsLight");
+  const summaries = useApi("projects");
   return (
     <div className="pagina">
       <ScreenHeader title={P.title} sub={P.sub} />
@@ -25,7 +44,8 @@ export function ProjectsView() {
       >
         {(list) => (
           <ul className="cartoes">
-            {list.map((p) => {
+            {list.map((basic) => {
+              const p = summaries.data?.find((summary) => summary.name === basic.name) ?? basic;
               const indicators = (
                 [
                   ["overdue", p.overdue, P.overdue, true],
@@ -40,7 +60,7 @@ export function ProjectsView() {
                     <strong>{p.name}</strong>
                     {p.nodes !== undefined && p.edges !== undefined && <span className="muted">{P.totals(p.nodes, p.edges, p.canvases)}</span>}
                     {p.root && <code className="muted">{p.root}</code>}
-                    <span className="muted">{P.revision(p.revision)}</span>
+                    <span className="muted">{p.revision !== undefined && P.revision(p.revision)}</span>
                     {indicators.length > 0 && (
                       <ul className="indicadores" aria-label={P.indicators(p.name)}>
                         {indicators.map(([k, n, label, alert]) => (
@@ -51,6 +71,10 @@ export function ProjectsView() {
                       </ul>
                     )}
                   </a>
+                  <button className="botao" type="button" disabled={!!busy} onClick={() => void save(p.name)}>
+                    {busy === p.name ? "Baixando…" : saved.includes(p.name) ? "Atualizar cópia offline" : "Disponibilizar offline"}
+                  </button>
+                  {failed === p.name && <p role="alert">Não foi possível baixar o projeto. Tente novamente.</p>}
                   {p.trails && p.trails.length > 0 && (
                     <ul className="trilhas" aria-label={P.trails(p.name)}>
                       {p.trails.map((t) => (

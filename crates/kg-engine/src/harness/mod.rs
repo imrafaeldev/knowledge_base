@@ -24,6 +24,7 @@ pub mod capabilities;
 pub mod config;
 mod diff;
 pub mod panel;
+pub mod setup;
 mod service;
 pub mod texts;
 

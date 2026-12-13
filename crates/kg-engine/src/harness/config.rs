@@ -250,7 +250,7 @@ impl ConfigStore {
         serde_json::from_str(&text).map_err(|e| corrupt(e.to_string()))
     }
 
-    fn write(&self, data: &HarnessConfig) -> Result<()> {
+    pub(super) fn write(&self, data: &HarnessConfig) -> Result<()> {
         let value = serde_json::to_value(data).expect("the configuration serializes");
         write_private(&self.path(), &(pretty_sorted(&value) + "\n"))
     }

@@ -8,6 +8,7 @@
 //   servidor; nesse caso o pedido cai no fallback da SPA (HTML) e vira `missing-route`, com o caminho na mensagem.
 // - Tipos: derivados do que o viewer consome e do JSON do engine (`crates/kg-engine`). Changes e specs saem do engine
 //   com campos em português (formato do Python); o resto em inglês.
+import { privateSession } from "./snapshots";
 import { noteResponse } from "./offline";
 import { T } from "./i18n";
 
@@ -132,6 +133,11 @@ export interface Graph {
   tasks: Record<string, Task>;
 }
 
+export interface GraphPage extends Graph {
+  totalNodes: number;
+  nextOffset: number | null;
+}
+
 export interface Domain {
   id: string;
   name: string;
@@ -235,6 +241,11 @@ export interface SearchHit {
 
 /** Envelope da busca com `mode=auto` ou `hybrid` (no modo léxico a rota devolve só a lista). */
 export interface SearchReport {
+  facets?: Record<string, Record<string, number>>;
+  domains?: Domain[];
+  featuredNode?: Node;
+  neighbors?: { edge: Pick<Edge, "id" | "type">; node: Pick<Node, "id" | "title">; out: boolean }[];
+  references?: Pick<CanvasText, "id" | "titulo">[];
   results: SearchHit[];
   warnings: string[];
   /** termos da consulta que nenhum resultado cobre */
@@ -1277,7 +1288,9 @@ async function send(path: string, params: Params | undefined, init: RequestInit)
   const target = url(path, params);
   let response: Response;
   try {
-    response = await fetch(target, init);
+    const headers = new Headers(init?.headers);
+    if (privateSession()) headers.set("x-kg-private","1");
+    response = await fetch(target, { credentials: "same-origin", cache: privateSession() ? "no-store" : "default", ...init, headers });
   } catch {
     throw new ApiError(T.errors.offline, 0, "OFFLINE", T.errors.offlineHint, "offline", target);
   }
@@ -1293,8 +1306,8 @@ function missingRoute(response: Response, target: string): ApiError | undefined 
   return new ApiError(T.errors.missingRoute(target.split("?")[0]), 404, "ROUTE_MISSING", T.errors.missingRouteHint, "missing-route", target);
 }
 
-async function json<T>(path: string, params?: Params, headers?: Record<string, string>): Promise<T> {
-  const response = await send(path, params, { headers: { Accept: "application/json", ...headers } });
+async function json<T>(path: string, params?: Params, headers?: Record<string, string>, signal?: AbortSignal): Promise<T> {
+  const response = await send(path, params, { headers: { Accept: "application/json", ...headers }, signal });
   const missing = missingRoute(response, url(path, params));
   if (missing) throw missing;
   return response.json() as Promise<T>;
@@ -1456,15 +1469,18 @@ const sourceState = (state: string) => SOURCE_STATE[state] ?? state;
 export const api = {
   health: () => json<{ ok: boolean; backend: string; version: string }>("api/health"),
   projects: () => json<Project[]>("api/projects"),
+  projectsLight: () => json<Project[]>("api/projects", { light: true }),
   stats: (project: string) => json<Stats>(p(project)),
   schema: (project: string) => json<Schema>(`${p(project)}/schema`),
-  graph: (project: string) => json<Graph>(`${p(project)}/graph`),
+  graph: (project: string, signal?: AbortSignal) => json<Graph>(`${p(project)}/graph`, undefined, undefined, signal),
+  graphPage: (project: string, offset = 0, signal?: AbortSignal, preview = false) =>
+    json<GraphPage>(`${p(project)}/graph/page`, { offset, preview: preview || undefined }, undefined, signal),
   node: (project: string, id: string) => json<Node>(`${p(project)}/nodes/${enc(id)}`),
   neighbors: (project: string, id: string, depth = 1) => json<Neighborhood>(`${p(project)}/nodes/${enc(id)}/neighbors`, { depth }),
   search: (project: string, q: string, limit = 30, f: SearchFilters = {}) => json<SearchHit[]>(`${p(project)}/search`, searchQuery(q, limit, f)),
   /** Busca unificada com envelope (total, termos ausentes, resultado parcial): `mode=auto`, no limite de 200 da rota. */
-  searchReport: (project: string, q: string, limit = 20, f: SearchFilters = {}) =>
-    json<SearchReport>(`${p(project)}/search`, searchQuery(q, limit, { mode: "auto", ...f })),
+  searchReport: (project: string, q: string, limit = 20, f: SearchFilters = {}, signal?: AbortSignal) =>
+    json<SearchReport>(`${p(project)}/search`, { ...searchQuery(q, limit, { mode: "auto", ...f }), facets: true }, undefined, signal),
   pending: (project: string) => json<PendingItem[]>(`${p(project)}/pending`),
   journal: (project: string, opts: { limit?: number; since?: string; until?: string } = {}) => json<JournalEntry[]>(`${p(project)}/journal`, opts),
   documents: (project: string, kind?: string) => json<DocumentMeta[]>(`${p(project)}/documents`, { kind }),

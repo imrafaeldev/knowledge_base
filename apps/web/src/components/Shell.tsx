@@ -1,3 +1,4 @@
+import { SyncCenter } from "./SyncCenter";
 // Casca de todas as telas: "ir ao conteúdo", cabeçalho (marca, projeto, menu, tema), aviso de conexão, conteúdo,
 // barra inferior do celular e região de anúncios. As telas só desenham o miolo (`children`).
 // Celular (< 768 px): o menu vira a barra inferior; no grafo ela abre as folhas Explorar, Detalhes e Canvas.
@@ -12,7 +13,7 @@ import { Icon } from "./Icon";
 import { ThemeButton } from "./ThemePicker";
 import { Announcer, announce, MAIN_ID, SkipLink } from "./ui";
 
-export function Shell({ route, screen, children }: { route: Route; screen?: ScreenDef; children: ReactNode }) {
+export function Shell({ route, screen, children, onLogout }: { route: Route; screen?: ScreenDef; children: ReactNode; onLogout?: () => void }) {
   const project = route.project;
   const section = screen ? (screen.section ?? screen.id) : route.view;
   const main = useRef<HTMLElement>(null);
@@ -69,7 +70,12 @@ export function Shell({ route, screen, children }: { route: Route; screen?: Scre
             })}
           </nav>
         )}
+        {project && <SyncCenter key={project} project={project} />}
         <ThemeButton />
+        {onLogout && <button type="button" className="kg-auth-logout" onClick={async () => {
+          await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+          onLogout();
+        }}>Sair</button>}
       </header>
       <ConnectionNotice />
       <main id={MAIN_ID} ref={main} tabIndex={-1}>
@@ -82,7 +88,7 @@ export function Shell({ route, screen, children }: { route: Route; screen?: Scre
 }
 
 function ProjectPicker({ route }: { route: Route }) {
-  const projects = useApi("projects");
+  const projects = useApi("projectsLight");
   const project = route.project!;
   const names = projects.data?.map((p) => p.name) ?? [project];
   return (

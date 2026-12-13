@@ -505,6 +505,7 @@ input.switch:focus-visible {
 }
 .grafo-cy {
   outline: none;
+  touch-action: none;
 }
 .grafo-cy:focus-visible {
   box-shadow: inset 0 0 0 2px var(--foco);
@@ -1142,9 +1143,27 @@ input.switch:focus-visible {
 .previa-alca .alca-folha {
   margin: 2px auto 6px;
 }
+.previa-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.previa-cab {
+  flex: 1;
+  min-width: 0;
+}
 .previa-cab strong {
   display: block;
-  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.previa-detalhes {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: 12px;
 }
 .previa-resumo {
   margin: 4px 0 0;
@@ -1158,21 +1177,24 @@ input.switch:focus-visible {
 .previa-acoes {
   display: flex;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
+  overflow-x: auto;
 }
 .previa-acoes button {
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 48px;
-  padding: 4px;
-  font-size: 11px;
+  flex: 1 0 auto;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 12px;
 }
 .controles.compactos {
   left: auto;
-  right: 10px;
+  right: max(10px, env(safe-area-inset-right));
   top: 10px;
   bottom: auto;
+  max-width: calc(100% - 20px);
+  flex-flow: row wrap;
+  justify-content: flex-end;
 }
 .controles.compactos button.icone {
   width: 40px;
@@ -1180,10 +1202,19 @@ input.switch:focus-visible {
 }
 .busca-movel {
   flex: 1;
+  min-width: 0;
   justify-content: flex-start;
   color: var(--texto-3);
   border: 1px solid var(--borda-controle);
   background: var(--sup-2);
+}
+.busca-movel .ico {
+  flex: none;
+}
+.busca-movel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 767px) {
@@ -1195,20 +1226,21 @@ input.switch:focus-visible {
     grid-template-areas:
       "barra"
       "centro";
-    padding-bottom: var(--nav-altura);
   }
   .grafo-barra {
-    padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+    padding: calc(4px + env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
     gap: 4px;
   }
-  .barra-status {
-    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  .chips-filtros {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .chips-filtros button {
+    flex: none;
+    min-height: 44px;
   }
   .mudancas-ctl .rot {
     display: none;
-  }
-  .barra-status {
-    font-size: 11px;
   }
   .condutor-trilha {
     bottom: 8px;
@@ -1220,7 +1252,7 @@ input.switch:focus-visible {
   .aviso-efemero {
     position: absolute;
     z-index: 6;
-    top: 8px;
+    bottom: 8px;
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     padding: 0;

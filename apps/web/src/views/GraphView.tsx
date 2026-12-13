@@ -5,13 +5,13 @@
 //
 // Estado: tudo o que define a visão está na URL (views/graph/state.ts); preferências do navegador à parte. O motor
 // (views/graph/engine.ts) é criado uma vez e sincronizado por diferença; eventos do cytoscape não re-renderizam a tela.
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, type CanvasIndexEntry, type Graph, idMap as loadIdMap, type Schema } from "../api";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, ApiError, type CanvasIndexEntry, type GraphPage, idMap as loadIdMap, type Schema } from "../api";
 import { nodeId, relationType } from "../canvas/ids";
 import { announce, Async, writeClipboard } from "../components/ui";
-import { type ProjectGraph, useApi, useProjectGraph, useQuery } from "../data";
+import { useApi, useQuery } from "../data";
 import { statusLabel, T, typeLabel } from "../i18n";
-import { closeSheet, openSheet, useMobile } from "../layers";
+import { closeSheet, isMobile, openSheet, useMobile } from "../layers";
 import { currentRoute, href, navigate, setParams, useRoute } from "../router";
 import { useTheme } from "../theme";
 import { buildCommands, type CommandContext, isEditable } from "./graph/commands";
@@ -62,16 +62,74 @@ const NO_CANVASES: CanvasIndexEntry[] = [];
 const NO_MAP: Record<string, string> = {};
 
 export function GraphView({ project }: { project: string }) {
-  const data = useProjectGraph(project);
-  const canvases = useApi("canvasIndex", project);
-  const ids = useQuery(["idMap", project], () => loadIdMap(project));
+  const data = useQuery(["graph-start", project], async () => {
+    const [page, schema] = await Promise.all([
+      api.graphPage(project, 0, undefined, true).catch(async (error: unknown) => {
+        if (!(error instanceof ApiError) || !["missing-route", "offline"].includes(error.kind)) throw error;
+        const graph = await api.graph(project);
+        return { ...graph, totalNodes: graph.nodes.length, nextOffset: null };
+      }),
+      api.schema(project),
+    ]);
+    return { page, schema };
+  });
   return (
     <Async of={data} loading={T.graph.loading}>
-      {({ graph, schema }: ProjectGraph) => (
-        <GraphScreen project={project} graph={graph} schema={schema} canvases={canvases.data ?? NO_CANVASES} idMap={ids.data ?? NO_MAP} />
+      {({ page, schema }) => (
+        <GraphPages key={`${project}:${page.revision}`} project={project} first={page} schema={schema} reload={data.reload} />
       )}
     </Async>
   );
+}
+
+function GraphPages({ project, first, schema, reload }: {
+  project: string; first: GraphPage; schema: Schema; reload: () => Promise<void>;
+}) {
+  const [page, setPage] = useState(first);
+  const [failure, setFailure] = useState<"load" | "revision">();
+  const [attempt, setAttempt] = useState(0);
+  const offset = page.nextOffset;
+  useEffect(() => {
+    if (first.nextOffset === null) setPage(first);
+  }, [first]);
+  const canvases = useApi("canvasIndex", project);
+  const ids = useQuery(["idMap", project], () => loadIdMap(project));
+  useEffect(() => {
+    if (offset === null) return;
+    const controller = new AbortController();
+    // The initial ranked page paints immediately. Fetch the remaining detail in one
+    // consistent snapshot instead of repeating the degree/rank query for every page.
+    const frame = requestAnimationFrame(() => {
+      void api.graph(project, controller.signal).then((graph) => {
+        if (controller.signal.aborted) return;
+        if (graph.revision !== first.revision) {
+          setFailure("revision");
+          return;
+        }
+        setPage({ ...graph, totalNodes: graph.nodes.length, nextOffset: null });
+      }).catch(() => {
+        if (!controller.signal.aborted) setFailure("load");
+      });
+    });
+    return () => {
+      controller.abort();
+      cancelAnimationFrame(frame);
+    };
+  }, [project, first.revision, attempt]);
+
+  const progress = offset === null ? null : failure ? (
+    <button type="button" onClick={() => {
+      if (failure === "revision") void reload();
+      else {
+        setFailure(undefined);
+        setAttempt((n) => n + 1);
+      }
+    }}>
+      {failure === "revision" ? T.graph.changedRetry : T.graph.batchRetry}
+    </button>
+  ) : <span role="status" className="muted">{T.graph.batchLoading(page.nodes.length, page.totalNodes)}</span>;
+  return <GraphScreen project={project} graph={page} schema={schema} canvases={canvases.data ?? NO_CANVASES}
+    idMap={ids.data ?? NO_MAP} resolvingIds={ids.loading} progress={progress} />;
 }
 
 const OPERATION_MARK: Record<string, keyof ChangeMark> = {
@@ -97,12 +155,16 @@ function GraphScreen({
   schema,
   canvases,
   idMap,
+  resolvingIds,
+  progress,
 }: {
   project: string;
-  graph: Graph;
+  graph: GraphPage;
   schema: Schema;
   canvases: CanvasIndexEntry[];
   idMap: Record<string, string>;
+  resolvingIds: boolean;
+  progress: ReactNode;
 }) {
   const route = useRoute();
   const mobile = useMobile();
@@ -130,11 +192,12 @@ function GraphScreen({
 
   // links antigos (ids legados, `focus=`, chaves da tela anterior) viram o endereço atual, uma vez
   useEffect(() => {
+    if (resolvingIds) return;
     const q = route.query;
     const p = stateParams(state);
     const legacy = ["focus", "perfil", "ocultos-tipo", "ocultos-dominio", "obsoletos", "pendentes"].some((k) => q.has(k));
     if (legacy || ["sel", "de", "para", "recolhidos", "expandidos", "tipos", "rel", "status"].some((k) => (q.get(k) ?? undefined) !== p[k])) setParams(p);
-  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state, resolvingIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canvasNodes = useCallback((c: CanvasIndexEntry) => [...new Set((c.nos ?? []).map(resolve))], [resolve]);
   const openCanvasEntry = canvases.find((c) => c.id === state.canvas);
@@ -258,6 +321,7 @@ function GraphScreen({
   // ---------------------------------------------------------------- motor (uma instância)
 
   const box = useRef<HTMLDivElement>(null);
+  const totalNodes = useRef(graph.totalNodes);
   const [engine, setEngine] = useState<GraphEngine | null>(null);
   const hoverStore = useMemo(() => createStore<HoverInfo | null>(null), []);
   const handlers = useRef({
@@ -277,7 +341,8 @@ function GraphScreen({
         hover: (h) => handlers.current.hover(h),
         pinned: (id) => handlers.current.pinned(id),
       },
-      { edgeStyle: readPref("tracado", "automatico"), reducedMotion: readPref("movimento-reduzido", prefersReducedMotion()), mobile: matchMedia("(max-width: 767px)").matches },
+      { edgeStyle: readPref("tracado", "automatico"), reducedMotion: readPref("movimento-reduzido", prefersReducedMotion()), mobile: isMobile() },
+      totalNodes.current,
     );
     setEngine(e);
     return () => e.destroy();
@@ -310,7 +375,7 @@ function GraphScreen({
     }
     const force = relayoutToken !== lastRelayout.current;
     lastRelayout.current = relayoutToken;
-    const r = engine.render(idx, view, state, force);
+    const r = engine.render(idx, view, state, force, true);
     if (r.densest) setDensest(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, idx, view, theme, relayoutToken, state.layout, state.rep, state.repInter, state.color, state.filters.lens, state.group]);
@@ -399,6 +464,7 @@ function GraphScreen({
   useEffect(() => {
     const p = pending.current;
     if (!engine || !p) return;
+    if (p.center && state.sel && !engine.has(state.sel) && (progress || resolvingIds)) return;
     pending.current = null;
     if (p.fit?.length) engine.goTo(p.fit, { fit: true });
     else if (state.sel && p.center) engine.goTo([state.sel], { zoomMin: 1.1 });
@@ -923,7 +989,7 @@ function GraphScreen({
   return (
     <GraphContext.Provider value={ctx}>
       <div className={`grafo ${side ? "com-lateral" : ""} ${inspectorOpen ? "com-inspector" : ""}`} style={style}>
-        <GraphHeader searchInput={searchInput} />
+        <GraphHeader searchInput={searchInput} progress={progress} />
         <Sidebar />
         <Stage box={box} hover={hoverStore} densest={densest} onDensest={() => setDensest(false)} />
         <InspectorArea />

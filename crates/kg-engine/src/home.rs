@@ -44,13 +44,14 @@ impl Kg {
         let previous_start = now - Duration::days(14);
         let week_start = now - Duration::days(7);
         let since = start.min(previous_start);
-        let events = self
-            .store
-            .journal_range(project, Some(since), Some(now + Duration::seconds(1)))
-            .await
-            .map_err(store_error)?;
-        let (graph, _) = self.graph(project).await?;
-        let canvases = self.canvases(project).await?;
+        let (events, graph, canvases) = tokio::try_join!(
+            async {
+                self.store.journal_range(project, Some(since), Some(now + Duration::seconds(1)))
+                    .await.map_err(store_error)
+            },
+            async { self.store.home_graph(project).await.map_err(store_error) },
+            self.canvases(project),
+        )?;
         let mut daily: BTreeMap<String, BTreeMap<String, usize>> = (0..days)
             .map(|i| {
                 (
@@ -106,7 +107,7 @@ impl Kg {
             };
             let event_domains: BTreeSet<&str> = node_ids
                 .iter()
-                .filter_map(|id| graph.node(id))
+                .filter_map(|id| graph.nodes.get(*id))
                 .map(|node| node.domain.as_deref().unwrap_or("sem-dominio"))
                 .collect();
             for domain in event_domains {
@@ -123,17 +124,17 @@ impl Kg {
             }
             let (kind, title, link) = match nature.as_str() {
                 "node" | "no" => {
-                    let node = graph.node(&id);
+                    let node = graph.nodes.get(&id);
                     (id.split(':').next().unwrap_or("").to_string(), node.map(|n| n.title.clone()).unwrap_or_else(|| id.clone()),
                      node.map(|_| format!("index.html#sel={}", encode(&id))))
                 }
                 "edge" | "aresta" => {
                     let parts: Vec<&str> = id.split('|').collect();
-                    let edge = graph.edge(&id);
+                    let edge = graph.edges.get(&id);
                     if parts.len() == 3 {
-                        let title = |id: &str| graph.node(id).map(|n| n.title.clone()).unwrap_or_else(|| id.to_string());
+                        let title = |id: &str| graph.nodes.get(id).map(|n| n.title.clone()).unwrap_or_else(|| id.to_string());
                         (parts[1].into(), format!("{} → {} → {}", title(parts[0]), parts[1], title(parts[2])),
-                         edge.and_then(|_| graph.node(parts[0])).map(|_| format!("index.html#sel={}", encode(parts[0]))))
+                         edge.and_then(|_| graph.nodes.get(parts[0])).map(|_| format!("index.html#sel={}", encode(parts[0]))))
                     } else {
                         (String::new(), id.clone(), None)
                     }
@@ -146,8 +147,8 @@ impl Kg {
                 _ => (String::new(), id.clone(), None),
             };
             let removed = match nature.as_str() {
-                "node" | "no" => graph.node(&id).is_none(),
-                "edge" | "aresta" => graph.edge(&id).is_none(),
+                "node" | "no" => graph.nodes.get(&id).is_none(),
+                "edge" | "aresta" => graph.edges.get(&id).is_none(),
                 "canvas" => !canvases.iter().any(|(c, _)| c.id == id),
                 _ => true,
             };

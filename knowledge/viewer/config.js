@@ -9,14 +9,21 @@
   const painel = document.getElementById("cf-painel");
   const abas = document.getElementById("cf-abas");
   const status = document.getElementById("cf-status");
-  let token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+  const parametros = new URLSearchParams(location.hash.slice(1));
+  const automatico = new URLSearchParams(location.search).get("auto") === "1";
+  let wizard = automatico || parametros.get("wizard") === "1";
+  let token = parametros.get("t") || "";
   try {
     if (token) sessionStorage.setItem("kg-config:t", token);
     else token = sessionStorage.getItem("kg-config:t") || "";
+    if (wizard) sessionStorage.setItem("kg-config:wizard", "1");
+    else wizard = sessionStorage.getItem("kg-config:wizard") === "1";
   } catch (e) { /* sem armazenamento: vale o token da URL */ }
   history.replaceState(null, "", location.pathname);
 
   let estado = null;
+  let estadoSetup = null;
+  let revisaoConfirmada = null;
   let atual = "codex";
   const rascunhos = {};   // harness → {override, papeis, sujo}
   const planos = {};      // harness → preview carregado
@@ -56,7 +63,7 @@
   function rascunho(h) {
     if (!rascunhos[h]) {
       const d = estado.harnesses[h];
-      const override = Object.keys(d.override).length > 0;
+      const override = !wizard && Object.keys(d.override).length > 0;
       const origem = override ? d.efetivo : d.global;
       const papeis = {};
       for (const p of estado.papeis) papeis[p] = Object.fromEntries(CAMPOS.map((c) => [c, (origem[p] || {})[c] || ""]));
@@ -141,7 +148,7 @@
       opcoes(esforcos.map((x) => [x, x]), v.esforco, esforcos.length ? "escolha" : "não se aplica"));
     const origem = (info().efetivo[papel] || {}).origem;
     return el("fieldset", { class: "cf-papel", "data-papel": papel },
-      el("legend", { class: "vh", style: "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" }, "Papel " + papel),
+      el("legend", { class: "vh" }, "Papel " + papel),
       el("div", { class: "cf-nome" }, el("strong", null, papel), el("small", null, PAPEIS[papel]),
         r.override && origem ? el("small", null, " · vigente: " + (origem === "global" ? "global" : "deste projeto")) : null),
       campo(papel, "provedor", "Provedor", provedor, temErro("provedor")),
@@ -256,13 +263,13 @@
       el("details", null, el("summary", null, "Limitações deste harness"), el("ul", { class: "cf-lista" }, cap.limitacoes.map((a) => el("li", null, a)))),
       el("section", { class: "cf-cartao", "aria-labelledby": "cf-t-perfil" },
         el("h2", { id: "cf-t-perfil" }, "Perfil dos cinco agentes"),
-        el("label", { class: "cf-opcao" }, alternar, `Usar um perfil próprio no projeto “${estado.projeto}”`),
+        !wizard ? el("label", { class: "cf-opcao" }, alternar, `Usar um perfil próprio no projeto “${estado.projeto}”`) : null,
         estado.papeis.map(linha),
         el("div", { class: "cf-acoes" },
           el("button", { type: "button", id: "cf-validar", onclick: validar }, "Validar"),
-          el("button", { type: "button", id: "cf-salvar", class: "primario", onclick: salvar }, "Salvar perfil"),
+          !wizard ? el("button", { type: "button", id: "cf-salvar", class: "primario", onclick: salvar }, "Salvar perfil") : null,
           r.sujo ? el("span", { class: "cf-meta" }, "alterações não salvas") : null)),
-      el("section", { class: "cf-cartao", "aria-labelledby": "cf-t-aplicar" },
+      !wizard ? el("section", { class: "cf-cartao", "aria-labelledby": "cf-t-aplicar" },
         el("h2", { id: "cf-t-aplicar" }, "Aplicar no harness"),
         el("div", { class: "cf-acoes" }, el("label", { for: "cf-escopo" }, "Onde"), seletorEscopo,
           el("button", { type: "button", id: "cf-preview", onclick: previa, disabled: r.sujo }, "Ver preview"),
@@ -276,7 +283,7 @@
           plano.arquivos.map((a) => el("details", { class: "cf-arquivo" },
             el("summary", null, el("span", { class: "cf-acao " + a.acao }, a.acao), " ", a.arquivo),
             a.diff ? el("pre", { tabindex: "0", "aria-label": "Diferenças de " + a.relativo }, a.diff) : el("p", { class: "cf-meta" }, "sem mudanças"))),
-          el("ul", { class: "cf-lista cf-avisos" }, plano.avisos.map((a) => el("li", null, a)))) : null),
+          el("ul", { class: "cf-lista cf-avisos" }, plano.avisos.map((a) => el("li", null, a)))) : null) : null,
     ].filter(Boolean));
     painel.hidden = false;
   }
@@ -306,19 +313,170 @@
     await carregar(true);
     dizer("Catálogos atualizados.", "ok");
   }));
+  const tipoBanco = document.getElementById("setup-tipo");
+  const urlBanco = document.getElementById("setup-url");
+  const exemploBanco = document.querySelector("#setup-exemplo code");
+  const ajudaBanco = document.getElementById("setup-ajuda");
+
+  function atualizarExemploBanco() {
+    const { exemplo, ajuda } = tipoBanco.selectedOptions[0].dataset;
+    urlBanco.placeholder = exemplo;
+    exemploBanco.textContent = exemplo;
+    ajudaBanco.textContent = ajuda || "";
+    ajudaBanco.hidden = !ajuda;
+  }
+
+  tipoBanco.addEventListener("change", atualizarExemploBanco);
+  atualizarExemploBanco();
+
+  document.getElementById("setup-teste").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const output = document.getElementById("setup-resultado");
+    const button = form.querySelector("button");
+    button.disabled = true;
+    output.textContent = "Testando conexão…";
+    try {
+      const tipo = tipoBanco.value;
+      const manter = document.getElementById("setup-manter").checked;
+      await api("setup/testar", {
+        url: urlBanco.value,
+        token: document.getElementById("setup-token").value || null,
+        manter, tipo,
+      });
+      output.textContent = tipo === "sqlite" && !manter
+        ? "Teste concluído. Um arquivo SQLite novo será criado ao abrir o banco."
+        : "Conexão verificada.";
+    } catch (error) {
+      output.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  document.getElementById("setup-confirmar").addEventListener("click", async (event) => {
+    const output = document.getElementById("setup-salvar-status");
+    const button = event.currentTarget;
+    const url = urlBanco.value;
+    const manter = document.getElementById("setup-manter").checked;
+    if (!url && !manter) { output.textContent = "Informe a URL do banco antes de confirmar."; return; }
+    const anterior = atual;
+    const perfis = {};
+    for (const h of Object.keys(rascunhos)) {
+      if (!rascunhos[h].sujo) continue;
+      atual = h;
+      const papeis = corpoPapeis();
+      if (Object.keys(papeis).length) perfis[h] = papeis;
+    }
+    atual = anterior;
+    const dados = {
+      url, token: document.getElementById("setup-token").value || null, manter,
+      tipo: tipoBanco.value,
+      revisao: estadoSetup.revisao, revisaoPerfis: estado?.revisao ?? estadoSetup.revisaoPerfis, perfis,
+    };
+    const revisao = JSON.stringify(dados);
+    if (revisao !== revisaoConfirmada) {
+      revisaoConfirmada = revisao;
+      const resumo = Object.entries(perfis).flatMap(([h, papeis]) =>
+        Object.entries(papeis).map(([p, v]) => `${h}/${p}: ${v ? v.provedor + "/" + v.modelo : "remover"}`));
+      output.textContent = `Banco: ${manter ? "manter o atual" : dados.tipo}. Perfis: ${resumo.join(", ") || "nenhuma alteração"}. Confira e clique novamente para salvar.`;
+      button.textContent = "Confirmar e salvar";
+      return;
+    }
+    button.disabled = true;
+    output.textContent = "Validando e salvando…";
+    try {
+      await api("setup/concluir", dados);
+      urlBanco.value = "";
+      document.getElementById("setup-token").value = "";
+      try { sessionStorage.removeItem("kg-config:wizard"); } catch (e) { /* sessão sem armazenamento */ }
+      revisaoConfirmada = null;
+      for (const r of Object.values(rascunhos)) r.sujo = false;
+      let pendentes;
+      try {
+        estadoSetup = await api("setup");
+        pendentes = estadoSetup.pendentes || [];
+      } catch (error) {
+        output.textContent = "Configuração salva, mas não foi possível verificar o estado; reabra o painel.";
+        return;
+      }
+      if (automatico && estadoSetup.concluido) {
+        retomarAplicacao();
+        return;
+      }
+      output.textContent = pendentes.length
+        ? `Banco salvo. Complete os cinco papéis e aplique os perfis: ${pendentes.join(", ")}; depois verifique e conclua.`
+        : "Configuração concluída. Reinicie o KG para usar o banco.";
+      document.getElementById("setup-finalizar").hidden = pendentes.length === 0;
+      wizard = false;
+      try {
+        await carregar(false);
+        desenhar();
+      } catch (error) {
+        output.textContent += " Não foi possível atualizar os perfis; reabra o painel.";
+      }
+    } catch (error) {
+      const details = (error.dados?.erros || []).map((e) => e.mensagem).filter(Boolean);
+      output.textContent = [error.message, ...details].join(" — ");
+      button.disabled = false;
+      revisaoConfirmada = null;
+      button.textContent = "Revisar configuração";
+    }
+  });
+  document.getElementById("setup-finalizar").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const output = document.getElementById("setup-salvar-status");
+    button.disabled = true;
+    try {
+      await api("setup/finalizar", {});
+      if (automatico) retomarAplicacao();
+      else output.textContent = "Configuração concluída. Reinicie o KG para usar o banco.";
+      button.hidden = true;
+    } catch (error) {
+      output.textContent = `${error.message}${error.dados?.dica ? " — " + error.dados.dica : ""}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
   window.addEventListener("beforeunload", (e) => {
     if (Object.values(rascunhos).some((r) => r.sujo)) e.preventDefault();
   });
 
+  function retomarAplicacao() {
+    document.getElementById("setup-salvar-status").textContent = "Configuração concluída. Iniciando o banco…";
+    window.parent.postMessage({ type: "kg-setup-complete" }, location.origin);
+  }
+
   (async () => {
-    if (!token) { dizer("Sessão sem token: abra o painel por “kg config abrir” (ou kg:config).", "erro"); return; }
+    if (!token && !automatico) { dizer("Sessão sem token: abra o painel por “kg config abrir” (ou kg:config).", "erro"); return; }
     try {
+      if (wizard) {
+        estadoSetup = await api("setup");
+        if (automatico && estadoSetup.concluido) {
+          retomarAplicacao();
+          return;
+        }
+        document.getElementById("setup-concluir").hidden = false;
+        document.getElementById("setup-destino").textContent = `Credenciais: ${estadoSetup.arquivo} (permissão 0600).`;
+        document.getElementById("setup-manter-label").hidden = !estadoSetup.configurado;
+        if (!estadoSetup.concluido && estadoSetup.pendentes?.length) {
+          wizard = false;
+          document.getElementById("setup-confirmar").hidden = true;
+          document.getElementById("setup-finalizar").hidden = false;
+          document.getElementById("setup-salvar-status").textContent = `Aplique os perfis pendentes: ${estadoSetup.pendentes.join(", ")}.`;
+        }
+      }
+    } catch (e) {
+      dizer("Não foi possível abrir o painel: " + e.message, "erro");
+      return;
+    }
+    try {
+      dizer("Carregando os catálogos de modelos…");
       await carregar(false);
       montarAbas();
       desenhar();
       dizer("Escolha um harness. Cada um tem o próprio perfil.");
     } catch (e) {
-      dizer("Não foi possível abrir o painel: " + e.message, "erro");
+      dizer("Não foi possível carregar os catálogos de modelos: " + e.message, "erro");
     }
     document.body.dataset.pronto = "1";
   })();

@@ -9,7 +9,7 @@ pub(crate) mod ranking;
 mod snippet;
 
 use std::collections::{HashMap, HashSet};
-use std::hash::{Hash, Hasher};
+use std::hash::{BuildHasher, RandomState};
 use std::path::Path;
 use std::str::FromStr;
 use std::sync::{Arc, LazyLock, Mutex, Weak};
@@ -476,6 +476,7 @@ fn select(
     o: &SearchOptions,
     now: Timestamp,
     semantic: Option<&[SemanticHit]>,
+    indices: Option<&mut Vec<usize>>,
 ) -> SearchReport {
     let filter = Filter::new(o);
     let terms = &scoring.terms;
@@ -567,6 +568,10 @@ fn select(
         });
     }
     let total = cands.len();
+    if let Some(indices) = indices {
+        indices.extend(cands.iter().map(|c| c.doc));
+        cands.clear();
+    }
     cands.truncate(o.limit.max(1));
     let mut results: Vec<SearchHit> = cands.iter().map(|c| hit(corpus, c, terms, now)).collect();
     for (r, c) in results.iter_mut().zip(&cands) {
@@ -606,7 +611,7 @@ pub(crate) async fn run(
     cache_path: &Path,
 ) -> SearchReport {
     let scoring = ranking::score(corpus, query);
-    let mut report = select(corpus, &scoring, o, now, None);
+    let mut report = select(corpus, &scoring, o, now, None, None);
     if o.mode == SearchMode::Lexical || o.without_cutoff {
         return report;
     }
@@ -624,7 +629,7 @@ pub(crate) async fn run(
     )
     .await;
     if !ranked.is_empty() {
-        report = select(corpus, &scoring, o, now, Some(&ranked));
+        report = select(corpus, &scoring, o, now, Some(&ranked), None);
     }
     report.warnings = warnings;
     report
@@ -653,7 +658,7 @@ pub fn search(
         mode: SearchMode::Lexical,
         ..o.clone()
     };
-    select(&corpus, &scoring, &options, now, None).results
+    select(&corpus, &scoring, &options, now, None, None).results
 }
 
 /// Search over a graph and canvas texts at hand (tests, tools): one throwaway corpus.
@@ -697,16 +702,14 @@ struct IndexKey {
     project: String,
     revision: i64,
     include_obsolete: bool,
-    /// Hash of the canvas documents (they are written outside the project revision).
-    canvases: u64,
-    /// Hash of the synonym groups.
-    synonyms: u64,
+    generation: i64,
 }
 
 struct IndexEntry {
     store: Weak<dyn Store>,
     key: IndexKey,
     corpus: Arc<Corpus>,
+    weight: usize,
 }
 
 /// The last corpora, least recently used first. An entry belongs to one store (by identity) and
@@ -716,6 +719,27 @@ struct IndexCache {
 }
 
 const INDEX_CACHE_SIZE: usize = 6;
+static INDEX_BUDGET: LazyLock<usize> = LazyLock::new(|| {
+    std::env::var("KG_SEARCH_CACHE_MIB").ok().and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(512).saturating_mul(1024 * 1024)
+});
+
+// Approximate the dominant allocations: text, term maps, and nested sections.
+fn index_weight(doc: &Doc) -> usize {
+    let texts: usize = doc.texts.iter().map(String::capacity).sum();
+    let terms: usize = doc
+        .counts
+        .iter()
+        .map(|field| {
+            field.map.capacity() * std::mem::size_of::<(String, u32)>()
+                + field.map.keys().map(String::capacity).sum::<usize>()
+        })
+        .sum();
+    std::mem::size_of::<Doc>()
+        + texts * 2
+        + terms
+        + doc.sections.iter().map(index_weight).sum::<usize>()
+}
 
 static INDEX_CACHE: LazyLock<Mutex<IndexCache>> = LazyLock::new(|| {
     Mutex::new(IndexCache {
@@ -737,7 +761,7 @@ impl IndexCache {
         Some(corpus)
     }
 
-    fn put(&mut self, store: &Arc<dyn Store>, key: IndexKey, corpus: Arc<Corpus>) {
+    fn put(&mut self, store: &Arc<dyn Store>, key: IndexKey, corpus: Arc<Corpus>, weight: usize) {
         let weak = Arc::downgrade(store);
         // an older revision of the same index is useless now
         self.entries.retain(|e| {
@@ -745,12 +769,18 @@ impl IndexCache {
                 && e.key.project == key.project
                 && e.key.include_obsolete == key.include_obsolete)
         });
+        if weight > *INDEX_BUDGET {
+            return;
+        }
         self.entries.push(IndexEntry {
+            weight,
             store: weak,
             key,
             corpus,
         });
-        while self.entries.len() > INDEX_CACHE_SIZE {
+        while self.entries.len() > INDEX_CACHE_SIZE
+            || self.entries.iter().map(|e| e.weight).sum::<usize>() > *INDEX_BUDGET
+        {
             self.entries.remove(0);
         }
     }
@@ -761,82 +791,93 @@ fn canvas_name(id: &str) -> Option<&str> {
     (!name.contains('/') && !name.starts_with('.')).then_some(name)
 }
 
-fn hash_of(parts: impl Hash) -> u64 {
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    parts.hash(&mut h);
-    h.finish()
-}
+// Bounded lock striping keeps concurrent cold requests from building the same index twice.
+static BUILD_LOCKS: LazyLock<[tokio::sync::Mutex<()>; 32]> =
+    LazyLock::new(|| std::array::from_fn(|_| tokio::sync::Mutex::new(())));
+static HASHER: LazyLock<RandomState> = LazyLock::new(RandomState::new);
 
 impl Kg {
-    /// Current canvases as `(name, JSON body)` (revision snapshots excluded), sorted by id.
-    async fn canvas_documents(&self, project: &str) -> Result<Vec<(String, String)>> {
-        let mut metas = self
-            .store
-            .list_documents(project, Some(CANVAS_KIND))
-            .await
-            .map_err(store_error)?;
-        metas.sort_by(|a, b| a.id.cmp(&b.id));
-        let mut out = Vec::new();
-        for meta in metas {
-            let Some(name) = canvas_name(&meta.id).map(str::to_string) else {
-                continue;
-            };
-            if let Some(doc) = self
-                .store
-                .get_document(project, CANVAS_KIND, &meta.id)
-                .await
-                .map_err(store_error)?
-            {
-                out.push((name, doc.body));
-            }
-        }
-        Ok(out)
-    }
-
-    /// The corpus of the project's graph and canvases, from memory when nothing changed.
     pub(crate) async fn search_corpus(
         &self,
         project: &str,
         include_obsolete: bool,
     ) -> Result<Arc<Corpus>> {
-        let revision = self.project(project).await?.revision;
-        let schema = self.schema(project).await?;
-        let documents = self.canvas_documents(project).await?;
-        let mut key = IndexKey {
-            project: project.to_string(),
-            revision,
-            include_obsolete,
-            canvases: hash_of(&documents),
-            synonyms: hash_of(&schema.synonyms),
-        };
-        if let Some(found) = INDEX_CACHE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(&self.store, &key)
-        {
-            return Ok(found);
+        let stripe = HASHER.hash_one(project) as usize % BUILD_LOCKS.len();
+        for _ in 0..3 {
+            let version = self
+                .store
+                .read_version(project)
+                .await
+                .map_err(store_error)?;
+            let key = IndexKey {
+                project: project.to_owned(),
+                revision: version.0,
+                generation: version.1,
+                include_obsolete,
+            };
+            let lookup = || {
+                INDEX_CACHE
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get(&self.store, &key)
+            };
+            if let Some(found) = lookup() {
+                return Ok(found);
+            }
+            let _guard = BUILD_LOCKS[stripe].lock().await;
+            if let Some(found) = lookup() {
+                tracing::debug!(project, "search index hit");
+                return Ok(found);
+            }
+            let (schema, (graph, revision), documents) =
+                tokio::try_join!(self.schema(project), self.graph(project), async {
+                    self.store
+                        .current_documents(project, CANVAS_KIND)
+                        .await
+                        .map_err(store_error)
+                },)?;
+            if revision != version.0
+                || self
+                    .store
+                    .read_version(project)
+                    .await
+                    .map_err(store_error)?
+                    != version
+            {
+                continue;
+            }
+            let documents = documents.into_iter().filter_map(|doc| {
+                canvas_name(&doc.meta.id).map(|name| (name.to_owned(), doc.body))
+            });
+            let canvases: Vec<CanvasText> = documents
+                .filter_map(|(name, body)| {
+                    let doc: serde_json::Value = serde_json::from_str(&body).ok()?;
+                    CanvasText::from_document(&doc, &name)
+                })
+                .collect();
+            let mut corpus = Corpus::build(
+                &graph.nodes,
+                &graph.edges,
+                &canvases,
+                &schema.synonyms,
+                include_obsolete,
+            );
+            corpus.edges = graph.edges;
+            corpus.domains = serde_json::json!(schema.domains);
+            let weight = corpus.docs.iter().map(index_weight).sum::<usize>()
+                + corpus.edges.len() * std::mem::size_of::<kg_core::Edge>();
+            let corpus = Arc::new(corpus);
+            INDEX_CACHE.lock().unwrap_or_else(|e| e.into_inner()).put(
+                &self.store,
+                key,
+                corpus.clone(),
+                weight,
+            );
+            return Ok(corpus);
         }
-        let (graph, revision) = self.graph(project).await?;
-        key.revision = revision;
-        let canvases: Vec<CanvasText> = documents
-            .iter()
-            .filter_map(|(name, body)| {
-                let doc: serde_json::Value = serde_json::from_str(body).ok()?;
-                CanvasText::from_document(&doc, name)
-            })
-            .collect();
-        let corpus = Arc::new(Corpus::build(
-            &graph.nodes,
-            &graph.edges,
-            &canvases,
-            &schema.synonyms,
-            include_obsolete,
-        ));
-        INDEX_CACHE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .put(&self.store, key, corpus.clone());
-        Ok(corpus)
+        Err(kg_core::KgError::invalid(
+            "project changed while building search index",
+        ))
     }
 
     /// Unified search (nodes and canvases) with filters and the requested mode.
@@ -868,9 +909,210 @@ impl Kg {
         .await)
     }
 
+    /// The viewer needs disjunctive facets and a small preview of its leading hit.
+    pub async fn search_view(
+        &self,
+        project: &str,
+        query: &str,
+        o: &SearchOptions,
+    ) -> Result<serde_json::Value> {
+        use serde_json::json;
+        let corpus = self.search_corpus(project, wants_obsolete(o)).await?;
+        let now = o.now.unwrap_or_else(time::now);
+        let scoring = ranking::score(&corpus, query);
+        let mut report = select(&corpus, &scoring, o, now, None, None);
+        let mut ranked = Vec::new();
+        if o.mode == SearchMode::Hybrid
+            || (o.mode == SearchMode::Auto && (report.partial || !report.missing_terms.is_empty()))
+        {
+            let provider = semantic::provider_from_env();
+            let model = provider
+                .as_ref()
+                .map(semantic::provider_model)
+                .unwrap_or("padrao");
+            let mut warnings = Vec::new();
+            ranked = semantic::rank(
+                &corpus,
+                &scoring.terms,
+                query,
+                &semantic::cache_file(project, model),
+                provider.as_ref(),
+                &mut warnings,
+            )
+            .await;
+            if !ranked.is_empty() {
+                report = select(&corpus, &scoring, o, now, Some(&ranked), None);
+            }
+            report.warnings = warnings;
+        }
+        let mut result = json!(report);
+        result["domains"] = corpus.domains.clone();
+        let mut facets = json!({});
+        let mut shared = None;
+        for facet in ["natureza", "tipos", "dominios", "status", "tarefa"] {
+            let mut options = o.clone();
+            match facet {
+                "natureza" => options.natures.clear(),
+                "tipos" => options.types.clear(),
+                "dominios" => options.domains.clear(),
+                "status" => options.statuses.clear(),
+                _ => options.tags.clear(),
+            }
+            let same = options.natures == o.natures
+                && options.types == o.types
+                && options.domains == o.domains
+                && options.statuses == o.statuses
+                && options.tags == o.tags;
+            let mut filtered = Vec::new();
+            let indices = if same {
+                shared.get_or_insert_with(|| {
+                    let mut ids = Vec::new();
+                    select(&corpus, &scoring, o, now, Some(&ranked), Some(&mut ids));
+                    ids
+                })
+            } else {
+                select(
+                    &corpus,
+                    &scoring,
+                    &options,
+                    now,
+                    Some(&ranked),
+                    Some(&mut filtered),
+                );
+                &mut filtered
+            };
+            let mut counts = HashMap::<String, usize>::new();
+            for &idx in indices.iter() {
+                let mut count = |key: &str| *counts.entry(key.to_owned()).or_default() += 1;
+                let item = &corpus.docs[idx].item;
+                if facet == "tarefa" {
+                    let tags = match item {
+                        Item::Node(n) => &n.tags,
+                        Item::Canvas(c) => &c.tags,
+                        _ => continue,
+                    };
+                    for task in tags
+                        .iter()
+                        .filter_map(|t| {
+                            t.strip_prefix("task-")
+                                .or_else(|| t.strip_prefix("tarefa-"))
+                        })
+                        .collect::<HashSet<_>>()
+                    {
+                        count(task);
+                    }
+                } else if let Item::Node(n) = item {
+                    match facet {
+                        "natureza" => count("node"),
+                        "tipos" => count(&n.kind),
+                        "dominios" => count(n.domain.as_deref().unwrap_or("sem-dominio")),
+                        _ => count(
+                            json!(effective_status(&n.cycle, now))
+                                .as_str()
+                                .unwrap_or_default(),
+                        ),
+                    }
+                } else if facet == "natureza" {
+                    count("canvas");
+                }
+            }
+            facets[facet] = json!(counts);
+        }
+        result["facets"] = facets;
+        if let Some(first) = report
+            .results
+            .first()
+            .filter(|h| h.nature == SearchNature::Node && !query.trim().is_empty())
+        {
+            let mut nodes = HashMap::new();
+            let mut references = Vec::new();
+            for doc in &corpus.docs {
+                match &doc.item {
+                    Item::Node(n) => {
+                        nodes.insert(n.id.as_str(), n);
+                    }
+                    Item::Canvas(c) if c.nodes.contains(&first.id) => {
+                        references.push(json!({"id": c.id, "titulo": c.title}))
+                    }
+                    _ => {}
+                }
+            }
+            let mut neighbors = corpus
+                .edges
+                .iter()
+                .filter_map(|e| {
+                    if e.cycle.status == Status::Obsolete {
+                        return None;
+                    }
+                    let out = e.from == first.id;
+                    if !out && e.to != first.id {
+                        return None;
+                    }
+                    let id = if out { &e.to } else { &e.from };
+                    let node = nodes.get(id.as_str())?;
+                    (node.cycle.status != Status::Obsolete).then_some((e, node, out))
+                })
+                .collect::<Vec<_>>();
+            neighbors.sort_by(|(a, n, _), (b, m, _)| {
+                b.proximity.total_cmp(&a.proximity).then(n.id.cmp(&m.id))
+            });
+            result["neighbors"] = json!(neighbors.iter().take(6).map(|(e,n,out)| json!({
+                "edge":{"id":e.id,"type":e.kind}, "node":{"id":n.id,"title":n.title},"out":out
+            })).collect::<Vec<_>>());
+            result["featuredNode"] = json!(nodes.get(first.id.as_str()));
+            result["references"] = json!(references);
+        }
+        Ok(result)
+    }
+
     /// Pre-computes the embedding vectors of every document (a no-op without a provider).
     pub(crate) async fn warm_vectors(&self, project: &str) -> Result<serde_json::Value> {
         let corpus = self.search_corpus(project, false).await?;
         Ok(semantic::warm(&corpus, project).await)
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn search_index_tracks_document_and_schema_changes_without_graph_writes() {
+        let store = kg_store::open("sqlite::memory:", Default::default())
+            .await
+            .unwrap();
+        let mut schema = Schema::default();
+        store.create_project("p", None, &schema).await.unwrap();
+        let kg = Kg::new(store.clone());
+        let (left, right) =
+            tokio::join!(kg.search_corpus("p", false), kg.search_corpus("p", false));
+        let first = left.unwrap();
+        assert!(Arc::ptr_eq(&first, &right.unwrap()));
+        let path = "canvas/example.json";
+        for word in ["banana", "laranja"] {
+            let body = serde_json::json!({"id":"example","titulo":word}).to_string();
+            store
+                .put_document("p", CANVAS_KIND, path, "application/json", &body)
+                .await
+                .unwrap();
+            let view = kg
+                .search_view("p", word, &SearchOptions::default())
+                .await
+                .unwrap();
+            assert_eq!(view["facets"]["natureza"]["canvas"], 1);
+            assert_eq!(view["results"][0]["title"], word);
+        }
+        let before = kg.search_corpus("p", false).await.unwrap();
+        schema
+            .synonyms
+            .push(vec!["laranja".into(), "orange".into()]);
+        store.put_schema("p", &schema).await.unwrap();
+        assert!(!Arc::ptr_eq(
+            &before,
+            &kg.search_corpus("p", false).await.unwrap()
+        ));
+        store.delete_document("p", CANVAS_KIND, path).await.unwrap();
+        assert!(kg.search_corpus("p", false).await.unwrap().docs.is_empty());
+        assert_eq!(store.read_version("p").await.unwrap(), (0, 4));
     }
 }

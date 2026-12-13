@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type SearchReport } from "../../api";
 import { Icon } from "../../components/Icon";
 import { Loading, Notice, ScreenHeader, Sheet, Failure } from "../../components/ui";
-import { fetchQuery, useProjectGraph, useQuery } from "../../data";
+import { useQuery } from "../../data";
 import { T } from "../../i18n";
 import { openSheet, useMobile } from "../../layers";
 import { setParams, useUrlList, useUrlParam } from "../../router";
@@ -13,14 +13,12 @@ import { Facets, facetLabel } from "./Facets";
 import { Featured } from "./Featured";
 import {
   canonical,
-  countFacets,
   type Facet,
   FACETS,
   featuredHit,
   filterCount,
   hasFilters,
   MAX_LIMIT,
-  neighborsOf,
   NO_DOMAIN,
   PAGE,
   type Selection,
@@ -95,38 +93,22 @@ export function SearchView({ project }: { project: string }) {
   const limit = Math.min(MAX_LIMIT, pages * PAGE);
 
   const filters = toFilters(selection);
-  const main = useQuery(["search", project, term, filters, limit], () => api.searchReport(project, term, limit, filters));
+  const main = useQuery(["search", project, term, filters, limit], (signal) =>
+    api.searchReport(project, term, limit, filters, signal));
   const report = useLatest(main.data);
-
-  // contagens: uma busca por faceta, sem o filtro dela mesma (como o viewer); as iguais são uma só
-  const facetReports = useQuery(["search-facets", project, term, selKey], () =>
-    Promise.all(
-      FACETS.map((k) => {
-        const f = toFilters({ ...selection, [k]: [] });
-        return fetchQuery(["search", project, term, f, MAX_LIMIT], () => api.searchReport(project, term, MAX_LIMIT, f));
-      }),
-    ),
-  );
-  const facetData = useLatest(facetReports.data);
-  const graph = useProjectGraph(project);
-  const nodes = useMemo(() => (graph.data ? new Map(graph.data.graph.nodes.map((n) => [n.id, n])) : undefined), [graph.data]);
-  const domains = graph.data?.schema.domains ?? [];
+  const domains = report?.domains ?? [];
   const counts = useMemo(() => {
-    if (!facetData) return undefined;
-    const byFacet = Object.fromEntries(FACETS.map((k, i) => [k, facetData[i]])) as Record<Facet, SearchReport>;
-    return countFacets(byFacet, nodes);
-  }, [facetData, nodes]);
-  const approximate = facetData?.some((r) => r.total > r.results.length) ? MAX_LIMIT : undefined;
-
+    if (!report?.facets) return undefined;
+    return Object.fromEntries(FACETS.map((key) =>
+      [key, new Map(Object.entries(report.facets?.[key] ?? {}))],
+    )) as Record<Facet, Map<string, number>>;
+  }, [report]);
   const onlyCanvas = selection.natureza.length === 1 && selection.natureza[0] === "canvas";
+  const featuredNode = report?.featuredNode;
+  const nodes = featuredNode ? new Map([[featuredNode.id, featuredNode]]) : undefined;
   const featured = featuredHit(report, term, nodes, onlyCanvas);
-  const canvasTexts = useQuery(featured ? ["canvasTexts", project] : null, () => api.canvasTexts(project));
-  const featuredNode = featured ? nodes?.get(featured.id) : undefined;
-  const neighbors = useMemo(
-    () => (featured && graph.data && nodes?.get(featured.id) ? neighborsOf(graph.data.graph, nodes, featured.id, Date.now()) : []),
-    [featured, graph.data, nodes],
-  );
-  const featuredCanvases = (canvasTexts.data ?? []).filter((c) => featured && (c.nos ?? []).includes(featured.id));
+  const neighbors = report?.neighbors ?? [];
+  const featuredCanvases = report?.references ?? [];
   const domainName = (id?: string) => facetLabel("dominios", id || NO_DOMAIN, domains);
 
   const change = (facet: Facet, next: string[]) => setters[facet](next, { push: true });
@@ -166,7 +148,7 @@ export function SearchView({ project }: { project: string }) {
   }, []);
 
   const active = filterCount(selection);
-  const facets = <Facets counts={counts} selection={selection} domains={domains} onChange={change} onClear={clearFilters} approximate={approximate} />;
+  const facets = <Facets counts={counts} selection={selection} domains={domains} onChange={change} onClear={clearFilters} />;
   const shown = report?.results ?? [];
   const total = report?.total ?? 0;
 

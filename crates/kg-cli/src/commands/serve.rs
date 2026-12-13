@@ -51,7 +51,7 @@ pub async fn run(ctx: &Ctx, cmd: Cmd) -> Result<()> {
                 .await?
         }
         Cmd::Migrate => print(
-            serde_json::json!({"backend": ctx.store.backend(), "url": ctx.url, "migrated": true}),
+            serde_json::json!({"backend": ctx.store.backend(), "url": "[redacted]", "migrated": true}),
         )?,
     }
     Ok(())

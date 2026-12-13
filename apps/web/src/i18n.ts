@@ -179,6 +179,9 @@ export const T = {
   },
   graph: {
     loading: "Carregando o grafo…",
+    batchLoading: (loaded: number, total: number) => `Carregando nós: ${fmt(loaded)} de ${fmt(total)}`,
+    batchRetry: "Tentar carregar o próximo lote",
+    changedRetry: "Grafo atualizado — recarregar",
     graphLabel: "Grafo de conhecimento",
     graphRole: "grafo",
     instructions:

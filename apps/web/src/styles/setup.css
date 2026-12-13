@@ -1,0 +1,11 @@
+.kg-setup-shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.kg-setup-frame { display: block; width: 100%; flex: 1; min-height: 100dvh; border: 0; background: var(--sup-0, #111826); }
+.kg-setup-message { margin: 0; padding: 1rem; text-align: center; }
+.kg-setup-loading { padding: 2rem; }
+.kg-login-shell { min-height: 100dvh; display: grid; place-items: center; padding: 1rem; }
+.kg-login-card { width: min(100%, 20rem); display: grid; gap: 1rem; padding: 2rem; border: 1px solid var(--line, #39445a); border-radius: 1rem; background: var(--sup-0, #111826); }
+.kg-login-card h1 { margin: 0; }
+.kg-login-card label { display: grid; gap: .35rem; }
+.kg-login-card input { min-height: 2.5rem; padding: .5rem; }
+.kg-login-card button, .kg-auth-logout { min-height: 2.5rem; padding: .5rem 1rem; cursor: pointer; }
+.kg-login-card p { color: #e77; margin: 0; }

@@ -1,7 +1,7 @@
 // Barra do grafo: recolher a barra lateral, busca (rota de busca do servidor) com contador "n de m", Enter e
 // Shift+Enter, lista que diz por que um resultado está oculto, botão da paleta, contagem, "atualizado há…", controle do
 // modo Mudanças, ajuda e recolher o inspector.
-import { type RefObject, useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { ago, T, typeLabel, when } from "../../i18n";
 import { openSheet } from "../../layers";
@@ -11,7 +11,7 @@ import { validPeriod } from "./state";
 
 const PERIODS = ["24h", "7d", "30d"];
 
-export function GraphHeader({ searchInput }: { searchInput: RefObject<HTMLInputElement | null> }) {
+export function GraphHeader({ searchInput, progress }: { searchInput: RefObject<HTMLInputElement | null>; progress: ReactNode }) {
   const g = useGraph();
   const { state, actions, idx, view, mobile, panels } = g;
   return (
@@ -40,6 +40,7 @@ export function GraphHeader({ searchInput }: { searchInput: RefObject<HTMLInputE
           <Updated iso={idx.updatedAt} />
         </div>
       )}
+      {progress}
       <ChangesControl />
       {!mobile && (
         <button type="button" className="icone fantasma" aria-label={T.graph.help} title={T.graph.helpTitle} onClick={() => actions.help()}>

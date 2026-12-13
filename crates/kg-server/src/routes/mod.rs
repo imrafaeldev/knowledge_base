@@ -18,10 +18,22 @@ mod canvas;
 pub(crate) mod data;
 mod graph;
 mod journal;
+mod sync;
 pub mod live;
 mod viewer;
 
 pub struct ApiError(pub(crate) KgError);
+
+pub(crate) struct TimedJson<T>(pub T);
+
+impl<T: serde::Serialize> IntoResponse for TimedJson<T> {
+    fn into_response(self) -> Response {
+        let start = std::time::Instant::now();
+        let response = Json(self.0).into_response();
+        tracing::debug!(json_encode_us = start.elapsed().as_micros() as u64, "json encoded");
+        response
+    }
+}
 
 impl From<KgError> for ApiError {
     fn from(e: KgError) -> Self {
@@ -51,7 +63,7 @@ impl IntoResponse for ApiError {
     }
 }
 
-pub(crate) type ApiResult<T> = Result<Json<T>, ApiError>;
+pub(crate) type ApiResult<T> = Result<TimedJson<T>, ApiError>;
 
 pub(crate) fn period_bound(
     value: Option<&str>,
@@ -68,7 +80,7 @@ pub(crate) fn period_bound(
 pub(crate) fn no_store_json(body: serde_json::Value) -> Response {
     (
         [(axum::http::header::CACHE_CONTROL, "no-store")],
-        Json(body),
+        TimedJson(body),
     )
         .into_response()
 }
@@ -96,4 +108,29 @@ pub(crate) async fn projected_graph(kg: &Kg, project: &str) -> Result<serde_json
         originals.remove(0),
         originals.remove(0),
     )?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn timed_json_preserves_axum_response_and_serialization_errors() {
+        use axum::body::to_bytes;
+        let value = json!({"a": [1, 2], "text": "Olá"});
+        let expected = Json(value.clone()).into_response();
+        let actual = TimedJson(value).into_response();
+        assert_eq!(actual.status(), expected.status());
+        assert_eq!(actual.headers(), expected.headers());
+        assert_eq!(to_bytes(actual.into_body(), usize::MAX).await.unwrap(),
+            to_bytes(expected.into_body(), usize::MAX).await.unwrap());
+
+        struct Fails;
+        impl serde::Serialize for Fails {
+            fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+                Err(serde::ser::Error::custom("failed"))
+            }
+        }
+        assert_eq!(TimedJson(Fails).into_response().status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
 }

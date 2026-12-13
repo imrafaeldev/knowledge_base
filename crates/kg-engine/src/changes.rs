@@ -104,7 +104,10 @@ pub struct Tx {
 
 impl Tx {
     fn roadmap(&self, include_cancelled: bool) -> Result<Value> {
-        let changes = self.all_changes()?;
+        self.roadmap_for(&self.all_changes()?, include_cancelled)
+    }
+
+    fn roadmap_for(&self, changes: &[Value], include_cancelled: bool) -> Result<Value> {
         let states: std::collections::HashMap<&str, &str> = changes
             .iter()
             .map(|c| (s(&c["contrato"], "id"), s(&c["estado"], "estado")))
@@ -113,7 +116,7 @@ impl Tx {
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
         let mut total = 0;
         let mut ready_count = 0;
-        for c in &changes {
+        for c in changes {
             let (contract, state) = (&c["contrato"], &c["estado"]);
             let status = s(state, "estado");
             if status == "cancelada" && !include_cancelled {
@@ -2330,37 +2333,50 @@ impl Kg {
         self.changes_read(project, |tx| tx.roadmap(include_cancelled))
             .await
     }
+
+    pub async fn changes_index_and_roadmap(&self, project: &str, states: &[String]) -> Result<(Vec<Value>, Value)> {
+        let tx = self.load_change_tx(project, &WriteMeta::default(), false, true).await?;
+        let all = tx.all_changes()?;
+        Ok((tx.index_for(&all, states)?, tx.roadmap_for(&all, true)?))
+    }
     async fn change_tx(
         &self,
         project: &str,
         meta: &WriteMeta,
         secret_confirmed: bool,
     ) -> Result<Tx> {
-        let (graph, revision) = self.graph(project).await?;
-        let root = self.root(project).await?;
-        let mut docs = BTreeMap::new();
-        for kind in NORM_KINDS {
-            for m in self
-                .store
-                .list_documents(project, Some(kind))
-                .await
-                .map_err(store_error)?
-            {
-                if is_history(&m.id) {
-                    continue;
-                }
-                if let Some(d) = self
-                    .store
-                    .get_document(project, kind, &m.id)
-                    .await
-                    .map_err(store_error)?
-                {
-                    docs.insert(m.id, d.body);
-                }
+        self.load_change_tx(project, meta, secret_confirmed, false).await
+    }
+
+    async fn load_change_tx(
+        &self,
+        project: &str,
+        meta: &WriteMeta,
+        secret_confirmed: bool,
+        listing: bool,
+    ) -> Result<Tx> {
+        // Index and roadmap use normative documents and the root for verification.
+        let graph = async {
+            if listing {
+                Ok((Graph::default(), self.project(project).await?.revision))
+            } else {
+                self.graph(project).await
             }
-        }
+        };
+        let ids = async {
+            if listing { Ok(Default::default()) } else { self.id_map(project).await }
+        };
+        let documents = |kind| async move {
+            self.store.current_documents(project, kind).await.map_err(store_error)
+        };
+        let ((graph, revision), root, id_map, specs, changes, registry) = tokio::try_join!(
+            graph, self.root(project), ids,
+            documents(NORM_KINDS[0]), documents(NORM_KINDS[1]), documents(NORM_KINDS[2]),
+        )?;
+        let docs = specs.into_iter().chain(changes).chain(registry)
+            .filter(|d| !is_history(&d.meta.id))
+            .map(|d| (d.meta.id, d.body)).collect();
         let now_ts = time::now();
-        let id_map = self.id_map(project).await?;
         let nodes = graph
             .nodes
             .iter()

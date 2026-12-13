@@ -21,8 +21,8 @@ export function Featured({
   project: string;
   hit: SearchHit;
   node?: Node;
-  neighbors: Neighbor[];
-  canvases: CanvasText[];
+  neighbors: { edge: Pick<Neighbor["edge"], "id" | "type">; node: Pick<Node, "id" | "title">; out: boolean }[];
+  canvases: Pick<CanvasText, "id" | "titulo">[];
   /** nome do domínio, já resolvido */
   domain: string;
 }) {

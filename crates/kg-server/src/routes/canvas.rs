@@ -232,27 +232,18 @@ async fn indexes(req: &Asset<'_>) -> Response {
         Ok(graph) => graph,
         Err(e) => return e.into_response(),
     };
-    let metas = match kg
+    let stored = match kg
         .store()
-        .list_documents(project, Some("legacy/canvas"))
+        .current_documents(project, "legacy/canvas")
         .await
     {
-        Ok(metas) => metas,
+        Ok(docs) => docs,
         Err(e) => return ApiError(store_error(e)).into_response(),
     };
     let mut docs = Vec::new();
-    for meta in metas.into_iter().filter(|m| {
-        m.id.starts_with("canvas/") && m.id.ends_with(".json") && m.id.matches('/').count() == 1
+    for doc in stored.into_iter().filter(|d| {
+        d.meta.id.starts_with("canvas/") && d.meta.id.ends_with(".json") && d.meta.id.matches('/').count() == 1
     }) {
-        let doc = match kg
-            .store()
-            .get_document(project, "legacy/canvas", &meta.id)
-            .await
-        {
-            Ok(Some(doc)) => doc,
-            Ok(None) => continue,
-            Err(e) => return ApiError(store_error(e)).into_response(),
-        };
         match serde_json::from_str(&doc.body) {
             Ok(doc) => docs.push(doc),
             Err(_) => {

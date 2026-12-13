@@ -20,7 +20,7 @@ mod hooks;
 mod maintenance;
 mod project;
 mod query;
-mod serve;
+pub(crate) mod serve;
 mod tasks;
 mod ui;
 pub(crate) mod setup;
@@ -29,8 +29,6 @@ pub(crate) mod setup;
 pub struct Ctx {
     pub kg: Kg,
     pub store: Arc<dyn Store>,
-    /// The database URL actually opened.
-    pub url: String,
     /// The global `--project` (`--projeto`): when absent, the project of the working directory.
     pub project: Option<String>,
 }

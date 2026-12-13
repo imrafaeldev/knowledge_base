@@ -41,20 +41,21 @@ export function drawBackdrop(canvas: HTMLCanvasElement, engine: GraphEngine, idx
     while (step < 14) step *= 5;
     const ox = pan.x % (step * 5);
     const oy = pan.y % (step * 5);
-    for (let k = -5; k * step + ox < w + step; k++) {
-      const x = Math.round(k * step + ox) + 0.5;
-      ctx.strokeStyle = k % 5 === 0 ? T.gridStrong : T.grid;
+    for (const strong of [false, true]) {
+      ctx.strokeStyle = strong ? T.gridStrong : T.grid;
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let k = -5; k * step + oy < h + step; k++) {
-      const y = Math.round(k * step + oy) + 0.5;
-      ctx.strokeStyle = k % 5 === 0 ? T.gridStrong : T.grid;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
+      for (let k = -5; k * step + ox < w + step; k++) {
+        if ((k % 5 === 0) !== strong) continue;
+        const x = Math.round(k * step + ox) + 0.5;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let k = -5; k * step + oy < h + step; k++) {
+        if ((k % 5 === 0) !== strong) continue;
+        const y = Math.round(k * step + oy) + 0.5;
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
       ctx.stroke();
     }
   }

@@ -20,6 +20,12 @@ pub enum Cmd {
     /// Checks the installation in every host and whether the core answers.
     #[command(alias = "doutor")]
     Doctor(Args),
+    /// Configure the database and agent profiles without opening an existing store.
+    Wizard {
+        /// Open the protected local configuration panel.
+        #[arg(long)]
+        web: bool,
+    },
 }
 
 #[derive(clap::Args)]
@@ -38,10 +44,18 @@ pub struct Args {
     dry_run: bool,
 }
 
+impl Cmd {
+    pub fn starts_wizard(&self) -> bool {
+        matches!(self, Cmd::Install(args) if !args.dry_run)
+    }
+}
+
 /// `project` is the global `--project`: the data project the MCP server serves (KG_PROJECT);
 /// default: decided by the directory the agent runs in.
 pub fn run(cmd: &Cmd, database_url: Option<String>, project: Option<String>) -> Result<()> {
-    let (Cmd::Install(a) | Cmd::Uninstall(a) | Cmd::Doctor(a)) = cmd;
+    let (Cmd::Install(a) | Cmd::Uninstall(a) | Cmd::Doctor(a)) = cmd else {
+        unreachable!("wizard runs asynchronously before setup commands");
+    };
     let options = install::Options {
         targets: a.targets.clone(),
         project_dir: a.project_dir.clone(),
@@ -57,5 +71,6 @@ pub fn run(cmd: &Cmd, database_url: Option<String>, project: Option<String>) -> 
         Cmd::Install(_) => install::install(&options)?,
         Cmd::Uninstall(_) => install::uninstall(&options)?,
         Cmd::Doctor(_) => install::doctor(&options)?,
+        Cmd::Wizard { .. } => unreachable!(),
     })
 }

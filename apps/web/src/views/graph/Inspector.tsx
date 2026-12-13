@@ -9,7 +9,7 @@ import { Icon } from "../../components/Icon";
 import { Async, CopyButton, Failure, FilterChips, Sheet, Tabs } from "../../components/ui";
 import { useApi, useQuery } from "../../data";
 import { ago, clock, day, fmt, historyLabel, operationLabel, relationLabel, natureLabel, sourceKindLabel, T, typeLabel, when } from "../../i18n";
-import { setSheetHeight, useSheetBack } from "../../layers";
+import { setSheetHeight, useSheet, useSheetBack } from "../../layers";
 import { href } from "../../router";
 import { domainColor, typeColor } from "../../theme";
 import { CanvasDocument } from "../canvas";
@@ -31,7 +31,12 @@ import { ResizeHandle } from "./Sidebar";
 import { PANEL_LIMITS, usePref } from "./state";
 
 export function InspectorArea() {
-  const { mobile, panels, state, actions, canvases } = useGraph();
+  const { mobile, panels, state, actions, canvases, engine } = useGraph();
+  const { open, height } = useSheet();
+  const halfDetails = mobile && open === "details" && height === "half";
+  useEffect(() => {
+    if (halfDetails && engine?.has(state.sel)) engine.goTo([state.sel], { zoomMin: 0.8 });
+  }, [halfDetails, engine, state.sel]);
   const [panelTab, setPanelTab] = useState<"inspector" | "canvas">(state.canvas ? "canvas" : "inspector");
   const lastCanvas = useRef(state.canvas);
   if (lastCanvas.current !== state.canvas) {
@@ -471,6 +476,7 @@ function NodeDetails({ node }: { node: Node }) {
           {h.critical && <span className="chip small perigo">{T.graph.critical}</span>}
         </div>
         <h2>{node.title}</h2>
+        <button onClick={()=>window.dispatchEvent(new CustomEvent("kg-edit",{detail:{entity:"nodes",id:node.id}}))}>Editar nó</button>
         <code className="id">{node.id}</code>
         {(node.aliases?.length ?? 0) > 0 && (
           <p className="apelidos" title={T.graph.aliasesTitle}>
@@ -897,6 +903,7 @@ function EdgeDetails({ edge }: { edge: Edge }) {
           <NodeButton id={edge.from} /> → {relationLabel(edge.type)} → <NodeButton id={edge.to} />
         </h2>
         <code className="id">{edge.id}</code>
+        <button onClick={()=>window.dispatchEvent(new CustomEvent("kg-edit",{detail:{entity:"edges",id:edge.id}}))}>Editar relação</button>
       </header>
       {edge.description && <p className="summary">{edge.description}</p>}
       <p className="muted">{T.graph.proximityValue(edge.proximity)}</p>

@@ -6,6 +6,7 @@
   "description": "kg UI: installable PWA for mobile and the Tauri desktop webview.",
   "scripts": {
     "dev": "vite",
+    "dev:lan": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"

@@ -53,6 +53,8 @@ pub struct PanelOptions {
     pub token: Option<String>,
     /// Seconds without requests after which `run` returns.
     pub idle: Duration,
+    /// Serve the main web app during first-run bootstrap.
+    pub bootstrap_web: Option<PathBuf>,
 }
 
 impl PanelOptions {
@@ -64,6 +66,7 @@ impl PanelOptions {
             port: 0,
             token: None,
             idle: Duration::from_secs(panel::IDLE_SECONDS),
+            bootstrap_web: None,
         }
     }
 }
@@ -77,6 +80,9 @@ struct PanelState {
     /// Seconds since `started` of the last request.
     last_request: AtomicU64,
     started: Instant,
+    bootstrap_web: Option<PathBuf>,
+    bootstrap_done: Arc<Notify>,
+    bootstrap_origin: String,
 }
 
 impl PanelState {
@@ -98,6 +104,7 @@ pub struct BoundPanel {
 
 /// Binds the panel. Refuses any address that is not loopback.
 pub async fn bind(adapters: Arc<Adapters>, options: PanelOptions) -> Result<BoundPanel, KgError> {
+    kg_engine::harness::setup::SetupStore::new(adapters.env().clone()).recover()?;
     let ip = match options.host.as_str() {
         "127.0.0.1" | "localhost" => IpAddr::V4(Ipv4Addr::LOCALHOST),
         "::1" => IpAddr::V6(Ipv6Addr::LOCALHOST),
@@ -135,6 +142,9 @@ pub async fn bind(adapters: Arc<Adapters>, options: PanelOptions) -> Result<Boun
             port,
             last_request: AtomicU64::new(0),
             started: Instant::now(),
+            bootstrap_web: options.bootstrap_web,
+            bootstrap_done: Arc::new(Notify::new()),
+            bootstrap_origin: format!("http://{}", SocketAddr::new(ip, port)),
         }),
     })
 }
@@ -192,8 +202,14 @@ impl BoundPanel {
             }
         });
         let router = self.router();
+        let bootstrap_done = state.bootstrap_done.clone();
         let result = axum::serve(self.listener, router)
-            .with_graceful_shutdown(async move { shutdown.notified().await })
+            .with_graceful_shutdown(async move {
+                tokio::select! {
+                    _ = shutdown.notified() => {},
+                    _ = bootstrap_done.notified() => {},
+                }
+            })
             .await;
         *done.lock().unwrap() = true;
         if announce {
@@ -270,11 +286,18 @@ fn guard(state: &PanelState, request: &Request, write: bool) -> Option<Response>
             "cabeçalho Host inesperado",
         ));
     }
+    let cookie_token = header_text(headers, "cookie").and_then(|cookies| {
+        cookies.split(';').find_map(|part| part.trim().strip_prefix("kg_setup="))
+    });
+    let cookie_valid = state.bootstrap_web.is_some()
+        && cookie_token.is_some_and(|token| same_secret(token, &state.token));
     if request.uri().path().starts_with("/api/")
+        && request.uri().path() != "/api/bootstrap"
         && !same_secret(
             header_text(headers, "x-kg-token").unwrap_or(""),
             &state.token,
         )
+        && !cookie_valid
     {
         return Some(refuse(
             StatusCode::FORBIDDEN,
@@ -315,6 +338,36 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
     tokio::task::spawn_blocking(f).await.ok()
 }
 
+fn setup_database(state: &PanelState, body: &serde_json::Map<String, Value>) -> Option<(String, Option<String>)> {
+    if body.get("manter") == Some(&Value::Bool(true)) {
+        let stored = kg_engine::harness::setup::SetupStore::new(state.adapters.env().clone())
+            .read().ok().flatten()?;
+        return Some((stored.database_url, stored.database_token));
+    }
+    let url = body.get("url").and_then(Value::as_str).filter(|s| !s.is_empty())?;
+    if let Some(kind) = body.get("tipo").and_then(Value::as_str) {
+        let valid = match kind {
+            "sqlite" => url.starts_with("sqlite:") || url.starts_with("file:"),
+            "turso" => ["libsql://", "turso://", "https://"].iter().any(|prefix| url.starts_with(prefix)),
+            "postgres" => url.starts_with("postgres://") || url.starts_with("postgresql://"),
+            "neon" | "supabase" => (url.starts_with("postgres://") || url.starts_with("postgresql://"))
+                && kg_store::postgres_tls_required(url),
+            _ => false,
+        };
+        if !valid { return None; }
+    }
+    let token = body.get("token").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
+    Some((url.to_string(), token))
+}
+
+fn setup_connection_error(error: kg_store::StoreError) -> Response {
+    let message = match error {
+        kg_store::StoreError::Connection(message) => message,
+        _ => "não foi possível testar a conexão; confira endereço, credenciais, TLS e rede",
+    };
+    refuse(StatusCode::UNPROCESSABLE_ENTITY, "CONEXAO_FALHOU", message)
+}
+
 async fn handle(State(state): State<Arc<PanelState>>, request: Request) -> Response {
     state.last_request.store(
         state.started.elapsed().as_secs(),
@@ -339,14 +392,46 @@ async fn handle(State(state): State<Arc<PanelState>>, request: Request) -> Respo
     if method == Method::POST {
         return post(state, request, &path).await;
     }
+    if path == "/api/bootstrap" && state.bootstrap_web.is_some() {
+        return json_response(StatusCode::OK, &json!({"required": true, "origin": state.bootstrap_origin}), head_only);
+    }
+    if state.bootstrap_web.is_some() && path == "/setup" {
+        let mut response = respond(StatusCode::OK, PAGE.as_bytes().to_vec(), "text/html", head_only);
+        response.headers_mut().insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("SAMEORIGIN"));
+        response.headers_mut().insert(header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"));
+        return response;
+    }
     let page = match path.as_str() {
-        "/" => Some((PAGE, "text/html")),
+        "/" if state.bootstrap_web.is_none() => Some((PAGE, "text/html")),
         "/config.js" => Some((SCRIPT, "text/javascript")),
         "/config.css" => Some((STYLE, "text/css")),
         _ => None,
     };
     if let Some((text, kind)) = page {
         return respond(StatusCode::OK, text.as_bytes().to_vec(), kind, head_only);
+    }
+    if let Some(dir) = &state.bootstrap_web {
+        if path == "/" {
+            return match tokio::fs::read(dir.join("index.html")).await {
+                Ok(bytes) => {
+                    let mut response = respond(StatusCode::OK, bytes, "text/html", head_only);
+                    response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
+                        "default-src 'self'; frame-src 'self'; img-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+                    ));
+                    response.headers_mut().insert(header::SET_COOKIE, HeaderValue::from_str(
+                        &format!("kg_setup={}; HttpOnly; SameSite=Strict; Path=/", state.token)
+                    ).expect("valid token"));
+                    response
+                }
+                Err(_) => refuse(StatusCode::SERVICE_UNAVAILABLE, "WEB_AUSENTE", "compile a interface web antes de iniciar"),
+            };
+        }
+        if !path.starts_with("/api/") {
+            use tower::ServiceExt;
+            let service = tower_http::services::ServeDir::new(dir);
+            return service.oneshot(request).await.unwrap().map(Body::new);
+        }
     }
     match path.as_str() {
         "/api/ping" => json_response(
@@ -370,6 +455,24 @@ async fn handle(State(state): State<Arc<PanelState>>, request: Request) -> Respo
                     json_response(StatusCode::BAD_REQUEST, &legacy_error(&e), head_only)
                 }
                 None => refuse(StatusCode::INTERNAL_SERVER_ERROR, "ERRO_INTERNO", "panic"),
+            }
+        }
+        "/api/setup" => {
+            let setup = kg_engine::harness::setup::SetupStore::new(state.adapters.env().clone());
+            match (setup.read(), state.adapters.config().read()) {
+                (Ok(value), Ok(profiles)) => json_response(
+                    StatusCode::OK,
+                    &json!({
+                        "revisao": value.as_ref().map_or(0, |s| s.revision),
+                        "revisaoPerfis": profiles.revision,
+                        "concluido": value.as_ref().is_some_and(|s| s.complete),
+                        "configurado": value.is_some(),
+                        "pendentes": value.as_ref().map(|s| &s.pending_harnesses),
+                        "arquivo": setup.path().display().to_string(),
+                    }),
+                    head_only,
+                ),
+                _ => refuse(StatusCode::INTERNAL_SERVER_ERROR, "SETUP_INDISPONIVEL", "não foi possível ler a configuração"),
             }
         }
         _ => refuse(StatusCode::NOT_FOUND, "NAO_ENCONTRADO", "rota inexistente"),
@@ -406,6 +509,87 @@ async fn post(state: Arc<PanelState>, request: Request, path: &str) -> Response 
             );
         }
     };
+    if path == "/api/setup/continuar" && state.bootstrap_web.is_some() {
+        let setup = kg_engine::harness::setup::SetupStore::new(state.adapters.env().clone());
+        return match setup.read() {
+            Ok(Some(saved)) if saved.complete => {
+                state.bootstrap_done.notify_one();
+                json_response(StatusCode::OK, &json!({"concluido": true}), false)
+            }
+            _ => refuse(StatusCode::CONFLICT, "SETUP_PENDENTE", "conclua a configuração antes de continuar"),
+        };
+    }
+    if path == "/api/setup/testar" {
+        let Some((url, token)) = setup_database(&state, &body) else {
+            return refuse(StatusCode::BAD_REQUEST, "URL_INVALIDA", "informe uma URL compatível com o tipo de banco");
+        };
+        let options = kg_store::OpenOptions {
+            auth_token: token,
+            replica_path: None,
+        };
+        return match kg_store::test_connection(&url, options).await {
+            Ok(()) => json_response(StatusCode::OK, &json!({"conectado": true}), false),
+            Err(error) => setup_connection_error(error),
+        };
+    }
+    if path == "/api/setup/validar-perfis" {
+        let Some(profiles) = body.get("perfis").and_then(Value::as_object).cloned() else {
+            return refuse(StatusCode::BAD_REQUEST, "PERFIS_AUSENTES", "informe os perfis");
+        };
+        let env = state.adapters.env().clone();
+        let directory = state.directory.clone();
+        return match blocking(move || {
+            kg_engine::harness::setup::SetupStore::new(env).validate_profiles(&profiles, &directory)
+        }).await {
+            Some(Ok(value)) => json_response(StatusCode::OK, &Value::Object(value), false),
+            Some(Err(e)) => json_response(StatusCode::UNPROCESSABLE_ENTITY, &legacy_error(&e), false),
+            None => refuse(StatusCode::INTERNAL_SERVER_ERROR, "ERRO_INTERNO", "falha ao validar perfis"),
+        };
+    }
+    if path == "/api/setup/finalizar" {
+        let env = state.adapters.env().clone();
+        let directory = state.directory.clone();
+        let adapters = state.adapters.clone();
+        return match blocking(move || {
+            kg_engine::harness::setup::SetupStore::new(env).finish(&adapters, &directory)
+        }).await {
+            Some(Ok(())) => json_response(StatusCode::OK, &json!({"concluido": true}), false),
+            Some(Err(e)) => json_response(StatusCode::UNPROCESSABLE_ENTITY, &legacy_error(&e), false),
+            None => refuse(StatusCode::INTERNAL_SERVER_ERROR, "ERRO_INTERNO", "falha ao finalizar configuração"),
+        };
+    }
+    if path == "/api/setup/concluir" {
+        let Some((url, token)) = setup_database(&state, &body) else {
+            return refuse(StatusCode::BAD_REQUEST, "URL_INVALIDA", "informe uma URL compatível com o tipo de banco");
+        };
+        let Some(revision) = body.get("revisao").and_then(Value::as_u64) else {
+            return refuse(StatusCode::BAD_REQUEST, "REVISAO_AUSENTE", "recarregue a configuração");
+        };
+        let Some(profile_revision) = body.get("revisaoPerfis").and_then(Value::as_i64) else {
+            return refuse(StatusCode::BAD_REQUEST, "REVISAO_AUSENTE", "recarregue os perfis");
+        };
+        let Some(profiles) = body.get("perfis").and_then(Value::as_object).cloned() else {
+            return refuse(StatusCode::BAD_REQUEST, "PERFIS_AUSENTES", "informe os perfis");
+        };
+        let options = kg_store::OpenOptions { auth_token: token.clone(), replica_path: None };
+        if let Err(error) = kg_store::test_connection(&url, options).await {
+            return setup_connection_error(error);
+        }
+        let setup = kg_engine::harness::setup::Setup {
+            revision, complete: false, database_url: url, database_token: token, pending_harnesses: Vec::new(), active_database: None,
+        };
+        let env = state.adapters.env().clone();
+        let directory = state.directory.clone();
+        return match blocking(move || {
+            kg_engine::harness::setup::SetupStore::new(env)
+                .commit(revision, profile_revision, setup, &profiles, &directory)
+        }).await {
+            Some(Ok(())) => json_response(StatusCode::OK, &json!({"salvo": true, "reinicie": true}), false),
+            Some(Err(e)) if e.code == "CONFIG_CONFLITANTE" => json_response(StatusCode::CONFLICT, &legacy_error(&e), false),
+            Some(Err(e)) => json_response(StatusCode::UNPROCESSABLE_ENTITY, &legacy_error(&e), false),
+            None => refuse(StatusCode::INTERNAL_SERVER_ERROR, "ERRO_INTERNO", "falha ao salvar configuração"),
+        };
+    }
     let name = path.strip_prefix("/api/").unwrap_or(path).to_string();
     let result = blocking(move || {
         panel::action(
@@ -443,4 +627,92 @@ pub async fn serve(adapters: Arc<Adapters>, options: PanelOptions) -> Result<(),
         .run(true, Arc::new(Notify::new()))
         .await
         .map_err(|e| harness_error("PAINEL_INDISPONIVEL", e.to_string(), "", ""))
+}
+
+#[cfg(test)]
+mod setup_tests {
+    use super::*;
+    use axum::http::Request;
+    use kg_engine::harness::{HarnessEnv, texts::Texts};
+    use tower::ServiceExt;
+
+    #[tokio::test]
+    async fn bootstrap_web_requires_cookie_and_same_origin() {
+        let dir = std::env::temp_dir().join(format!("kg-bootstrap-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("index.html"), "<html>app</html>").unwrap();
+        let adapters = Arc::new(Adapters::new(HarnessEnv::isolated(&dir), Texts::bundled()));
+        let mut options = PanelOptions::new("test", &dir);
+        options.token = Some("bootstrap-token".into());
+        options.bootstrap_web = Some(dir.clone());
+        let bound = bind(adapters, options).await.unwrap();
+        let host = format!("127.0.0.1:{}", bound.port());
+        let app = bound.router();
+        let response = app.clone().oneshot(Request::builder().uri("/").header("host", &host)
+            .body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(response.headers()["set-cookie"].to_str().unwrap().contains("HttpOnly"));
+        let denied = app.clone().oneshot(Request::builder().uri("/api/setup").header("host", &host)
+            .body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+        let allowed = app.clone().oneshot(Request::builder().uri("/api/setup").header("host", &host)
+            .header("cookie", "kg_setup=bootstrap-token").body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(allowed.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(allowed.into_body(), MAX_BODY).await.unwrap();
+        let snapshot: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(snapshot["revisaoPerfis"], 0);
+        let denied = app.oneshot(Request::builder().method("POST").uri("/api/setup/continuar")
+            .header("host", &host).header("cookie", "kg_setup=bootstrap-token")
+            .header("origin", "https://attacker.example").header("content-type", "application/json")
+            .body(Body::from("{}")).unwrap()).await.unwrap();
+        assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn setup_requires_token_and_same_origin() {
+        let dir = std::env::temp_dir().join(format!("kg-panel-setup-{}", std::process::id()));
+        let adapters = Arc::new(Adapters::new(HarnessEnv::isolated(&dir), Texts::bundled()));
+        let mut options = PanelOptions::new("test", &dir);
+        options.token = Some("test-token".into());
+        let bound = bind(adapters, options).await.unwrap();
+        let host = format!("127.0.0.1:{}", bound.port());
+        let app = bound.router();
+
+        let denied = app.clone().oneshot(Request::builder().uri("/api/setup")
+            .header("host", &host).body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+
+        let denied = app.clone().oneshot(Request::builder().method("POST").uri("/api/setup/testar")
+            .header("host", &host).header("x-kg-token", "test-token")
+            .header("origin", "https://attacker.example").header("content-type", "application/json")
+            .body(Body::from(r#"{"url":"sqlite::memory:"}"#)).unwrap()).await.unwrap();
+        assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+
+        let allowed = app.clone().oneshot(Request::builder().uri("/api/setup")
+            .header("host", &host).header("x-kg-token", "test-token")
+            .body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(allowed.status(), StatusCode::OK);
+
+        let body = r#"{"url":"postgres://u:secret-password@localhost/db?sslmode=bad"}"#;
+        let response = app.clone().oneshot(Request::builder().method("POST").uri("/api/setup/testar")
+            .header("host", &host).header("x-kg-token", "test-token")
+            .header("origin", format!("http://{host}")).header("content-type", "application/json")
+            .header("content-length", body.len())
+            .body(Body::from(body)).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let bytes = axum::body::to_bytes(response.into_body(), 4096).await.unwrap();
+        assert!(!String::from_utf8_lossy(&bytes).contains("secret-password"));
+
+        let body = r#"{"url":"sqlite::memory:","revisao":0,"revisaoPerfis":0,"perfis":{}}"#;
+        let request = || Request::builder().method("POST").uri("/api/setup/concluir")
+            .header("host", &host).header("x-kg-token", "test-token")
+            .header("origin", format!("http://{host}")).header("content-type", "application/json")
+            .header("content-length", body.len()).body(Body::from(body)).unwrap();
+        let response = app.clone().oneshot(request()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let stale = app.oneshot(request()).await.unwrap();
+        assert_eq!(stale.status(), StatusCode::CONFLICT);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

@@ -9,16 +9,19 @@
 // - `invalidate(prefixo)` descarta respostas (ex.: `invalidate()` quando a rede volta) e recarrega as telas abertas.
 // - `key` nula desliga a consulta (ex.: sem termo de busca ainda).
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { localQuery, hasPending } from "./snapshots";
 import { api, ApiError, type Graph, type Schema } from "./api";
 
 const STALE_MS = 30_000;
 
 interface Entry<T = unknown> {
+  key: string;
   data?: T;
   error?: ApiError;
   at: number;
   promise?: Promise<void>;
-  load: () => Promise<T>;
+  controller?: AbortController;
+  load: (signal?: AbortSignal) => Promise<T>;
   listeners: Set<() => void>;
   /** estado imutável entregue ao React (muda de identidade a cada mudança) */
   snap: Snapshot<T>;
@@ -46,15 +49,35 @@ function publish(entry: Entry) {
 
 function fetchEntry(entry: Entry) {
   if (entry.promise) return entry.promise;
-  entry.promise = entry.load().then(
+  const controller = new AbortController();
+  entry.controller = controller;
+  const load = async () => {
+    const local = await localQuery(JSON.parse(entry.key)).catch(() => undefined);
+    if (controller.signal.aborted) return;
+    if (local !== undefined) {
+      entry.data = local;
+      entry.error = undefined;
+      publish(entry);
+      if (!navigator.onLine || hasPending(JSON.parse(entry.key)[1])) return local;
+    }
+    try {
+      return await entry.load(controller.signal);
+    } catch (error) {
+      if (local !== undefined && error instanceof ApiError && error.kind === "offline") return local;
+      throw error;
+    }
+  };
+  entry.promise = load().then(
     (data) => {
+      if (controller.signal.aborted) return;
       entry.data = data;
       entry.error = undefined;
     },
     (e) => {
-      entry.error = toApiError(e);
+      if (!controller.signal.aborted) entry.error = toApiError(e);
     },
   ).finally(() => {
+    if (entry.controller !== controller) return;
     entry.at = Date.now();
     entry.promise = undefined;
     publish(entry);
@@ -63,10 +86,16 @@ function fetchEntry(entry: Entry) {
   return entry.promise;
 }
 
-function entryFor<T>(key: string, load: () => Promise<T>): Entry<T> {
+function entryFor<T>(key: string, load: (signal?: AbortSignal) => Promise<T>): Entry<T> {
   let entry = cache.get(key) as Entry<T> | undefined;
   if (!entry) {
-    entry = { at: 0, load, listeners: new Set(), snap: { loading: true, refreshing: false } };
+    entry = { key, at: 0, load, listeners: new Set(), snap: { loading: true, refreshing: false } };
+    if (cache.size >= 128) {
+      for (const [oldKey, old] of cache) {
+        if (!old.promise && !old.listeners.size) cache.delete(oldKey);
+        if (cache.size < 128) break;
+      }
+    }
     cache.set(key, entry as Entry);
   } else {
     entry.load = load;
@@ -75,7 +104,7 @@ function entryFor<T>(key: string, load: () => Promise<T>): Entry<T> {
 }
 
 /** Busca (ou reaproveita) uma resposta fora do React; a mesma chave de `useQuery`. */
-export function fetchQuery<T>(key: unknown[], load: () => Promise<T>): Promise<T> {
+export function fetchQuery<T>(key: unknown[], load: (signal?: AbortSignal) => Promise<T>): Promise<T> {
   const entry = entryFor(JSON.stringify(key), load);
   if (entry.data !== undefined && Date.now() - entry.at < STALE_MS) return Promise.resolve(entry.data);
   return fetchEntry(entry as Entry).then(() => {
@@ -88,11 +117,20 @@ export function fetchQuery<T>(key: unknown[], load: () => Promise<T>): Promise<T
  * Descarta as respostas cujas chaves começam por `prefix` (todas, sem argumento). As telas abertas buscam de novo
  * e continuam mostrando o dado antigo até a resposta chegar.
  */
+export function resetQueries() {
+  for (const entry of cache.values()) entry.controller?.abort();
+  cache.clear();
+}
+
 export function invalidate(...prefix: unknown[]) {
   const p = prefix.length ? JSON.stringify(prefix).slice(0, -1) : "";
   for (const [key, entry] of cache) {
     if (p && !key.startsWith(p)) continue;
     entry.at = 0;
+    // A pre-edit response must not replace a newer optimistic projection.
+    entry.controller?.abort();
+    entry.promise = undefined;
+    entry.controller = undefined;
     if (entry.listeners.size) void fetchEntry(entry);
     else cache.delete(key);
   }
@@ -104,7 +142,7 @@ export interface Resource<T> extends Snapshot<T> {
 }
 
 /** Consulta com cache. `key` identifica a resposta (use o nome da rota e os argumentos); `null` desliga. */
-export function useQuery<T>(key: unknown[] | null, load: () => Promise<T>): Resource<T> {
+export function useQuery<T>(key: unknown[] | null, load: (signal?: AbortSignal) => Promise<T>): Resource<T> {
   const k = key ? JSON.stringify(key) : "";
   const subscribe = useCallback(
     (cb: () => void) => {
@@ -113,6 +151,10 @@ export function useQuery<T>(key: unknown[] | null, load: () => Promise<T>): Reso
       entry.listeners.add(cb);
       return () => {
         entry.listeners.delete(cb);
+        if (!entry.listeners.size && key?.[0] === "search" && entry.promise) {
+          entry.controller?.abort();
+          cache.delete(k);
+        }
       };
     },
     // a função `load` muda a cada render; a chave é que identifica a consulta

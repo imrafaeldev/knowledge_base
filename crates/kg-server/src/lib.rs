@@ -7,6 +7,7 @@
 //! | `GET /api/projects/{p}`                        | stats                           |
 //! | `GET /api/projects/{p}/schema`                 | schema                          |
 //! | `GET /api/projects/{p}/graph`                  | whole graph                     |
+//! | `GET /api/projects/{p}/graph/page?offset=`     | graph seed and batches of 60    |
 //! | `GET /api/projects/{p}/nodes/{id}`             | node                            |
 //! | `GET /api/projects/{p}/nodes/{id}/neighbors`   | neighbourhood (`?depth=`)       |
 //! | `GET /api/projects/{p}/search?q=`              | hits (`limit`, `types`, `tags`) |
@@ -21,12 +22,17 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
-use axum::middleware::from_fn;
+use axum::middleware::{Next, from_fn};
+use axum::extract::Request;
+use axum::response::Response;
 use axum::{Extension, Router};
 use kg_engine::Kg;
 use tower_http::services::{ServeDir, ServeFile};
+use tracing::Instrument;
 
 pub mod config_panel;
+mod auth;
+mod read_cache;
 mod legacy_view;
 mod routes;
 mod security;
@@ -34,6 +40,17 @@ mod security;
 pub use security::Policy;
 
 pub use routes::ApiError;
+
+async fn trace_response(request: Request, next: Next) -> Response {
+    let start = std::time::Instant::now();
+    let method = request.method().clone();
+    let path = request.uri().path().to_string();
+    let span = tracing::debug_span!("http_request", %method, %path);
+    let response = next.run(request).instrument(span).await;
+    tracing::debug!(%method, %path, status = response.status().as_u16(),
+        response_ms = start.elapsed().as_millis() as u64, "http response built");
+    response
+}
 
 /// `canvas/indice.json` and `canvas/textos.json` of the legacy format, rebuilt from the current
 /// canvases of `project`: what the search corpus reads.
@@ -68,6 +85,7 @@ pub fn router_with(
         snapshot_dir,
         policy,
         std::env::var("KG_FONTES_REMOTAS").as_deref() == Ok("1"),
+        auth::Config::from_env(),
     )
 }
 
@@ -77,8 +95,12 @@ fn router_with_source_access(
     snapshot_dir: Option<PathBuf>,
     policy: Policy,
     source_access: bool,
+    auth: Option<auth::Config>,
 ) -> Router {
-    let app = routes::api::router();
+    let cache = read_cache::ReadCache::new(kg.clone());
+    let app = routes::api::router()
+        .layer(axum::middleware::from_fn_with_state(cache, read_cache::serve))
+        .layer(tower_http::compression::CompressionLayer::new());
     let app = match snapshot_dir {
         Some(dir) => app.merge(routes::live::router()).layer(Extension(dir)),
         None => app,
@@ -90,7 +112,9 @@ fn router_with_source_access(
         None => app,
     };
     app.layer(Extension(source_access))
+        .layer(from_fn(trace_response))
         .layer(security::cors())
+        .layer(from_fn(move |request, next| auth::guard(auth.clone(), request, next)))
         .layer(from_fn(move |request, next| {
             security::check_host(policy.clone(), request, next)
         }))
@@ -104,6 +128,7 @@ pub async fn serve(
     snapshot_dir: Option<PathBuf>,
     on_bound: impl FnOnce(SocketAddr),
 ) -> std::io::Result<()> {
+    dotenvy::dotenv().ok();
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let bound = listener.local_addr()?;
     tracing::info!(%bound, "kg http server listening");
@@ -116,6 +141,7 @@ pub async fn serve(
             snapshot_dir,
             Policy::from_env(),
             routes::data::source_access_allowed(bound),
+            auth::Config::from_env(),
         ),
     )
     .await

@@ -10,7 +10,7 @@ use kg_core::{
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::{Document, DocumentMeta, Result, SourceRef, Store, StoreError, UsageEntry, UsageTotal};
+use crate::{Document, DocumentMeta, GraphPage, Result, SourceRef, Store, StoreError, UsageEntry, UsageTotal};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Val {
@@ -106,10 +106,14 @@ pub trait Backend: Send + Sync {
 const MIGRATIONS_SQLITE: &[(i64, &str)] = &[
     (1, include_str!("../migrations/sqlite/0001_init.sql")),
     (2, include_str!("../migrations/sqlite/0002_usage.sql")),
+    (3, include_str!("../migrations/sqlite/0003_read_versions.sql")),
+    (4, include_str!("../migrations/sqlite/0004_sync.sql")),
 ];
 const MIGRATIONS_POSTGRES: &[(i64, &str)] = &[
     (1, include_str!("../migrations/postgres/0001_init.sql")),
     (2, include_str!("../migrations/postgres/0002_usage.sql")),
+    (3, include_str!("../migrations/postgres/0003_read_versions.sql")),
+    (4, include_str!("../migrations/postgres/0004_sync.sql")),
 ];
 
 pub struct SqlStore<B: Backend> {
@@ -392,44 +396,224 @@ impl<B: Backend> Store for SqlStore<B> {
         self.backend.after_write().await
     }
 
+    async fn sync_cursor(&self, project: &str) -> Result<i64> {
+        let rows = self.backend.query(stmt(
+            "SELECT COALESCE(s.position,0) FROM projects p LEFT JOIN sync_state s ON s.project=p.name WHERE p.name=?",
+            vec![project.into()],
+        )).await?;
+        rows.first().and_then(|r| r[0].int()).ok_or_else(|| StoreError::ProjectNotFound(project.into()))
+    }
+
+    async fn sync_pull(&self, project: &str, cursor: i64) -> Result<Vec<serde_json::Value>> {
+        let rows = self.backend.query(stmt(
+            "SELECT position,entity,item_id,body FROM sync_events WHERE project=? AND position>? ORDER BY position LIMIT 200",
+            vec![project.into(),cursor.into()],
+        )).await?;
+        let mut events = Vec::new();
+        let mut bytes = 0;
+        for row in rows {
+            let body = row[3].text();
+            bytes += body.map_or(0, str::len);
+            if !events.is_empty() && bytes > 1024*1024 { break; }
+            events.push(serde_json::json!({
+                "cursor": row[0].int(), "entity": row[1].text(), "id": row[2].text(), "body":body
+            }));
+        }
+        Ok(events)
+    }
+
+    async fn sync_ack(&self, project: &str, device: &str, cursor: i64) -> Result<()> {
+        let now = time::now().timestamp();
+        let ack = stmt("INSERT INTO sync_devices(project,id,position,seen) VALUES(?,?,?,?)
+                ON CONFLICT(project,id) DO UPDATE SET position=excluded.position,seen=excluded.seen",
+            vec![project.into(),device.into(),cursor.into(),now.into()]);
+        let cleanup = vec![
+            stmt("DELETE FROM sync_events WHERE project=? AND created<?", vec![project.into(),(now-30*86400).into()]),
+            stmt("DELETE FROM sync_operations WHERE project=? AND created<?", vec![project.into(),(now-90*86400).into()]),
+        ];
+        self.backend.atomic(ack, cleanup).await?;
+        self.backend.after_write().await
+    }
+
+    async fn sync_noop(&self, project: &str, op: &crate::SyncWrite) -> Result<bool> {
+        let insert = stmt(
+            "INSERT INTO sync_operations(project,id,digest,revision,created)
+             SELECT p.name,?,?,p.revision,? FROM projects p LEFT JOIN read_versions v ON v.project=p.name
+             WHERE p.name=? AND p.revision=? AND COALESCE(v.generation,0)=?
+             ON CONFLICT(project,id) DO NOTHING",
+            vec![op.id.clone().into(),op.digest.clone().into(),time::now().timestamp().into(),
+                 project.into(),op.version.0.into(),op.version.1.into()]);
+        Ok(self.backend.execute(insert).await? == 1)
+    }
+
+    async fn sync_receipt(&self, project: &str, id: &str) -> Result<Option<(String,i64)>> {
+        let rows = self.backend.query(stmt("SELECT digest,revision FROM sync_operations WHERE project=? AND id=?",
+            vec![project.into(),id.into()])).await?;
+        Ok(rows.first().map(|r| (text_at(r,0).unwrap_or_default(),r[1].int().unwrap_or_default())))
+    }
+
+    async fn sync_schema(&self, project: &str, schema: &Schema, expected: (i64,i64)) -> Result<()> {
+        let mut writes = vec![stmt("UPDATE projects SET schema_json=? WHERE name=?", vec![to_json(schema)?,project.into()])];
+        let guard = crate::SYNC_WRITE.try_with(|op| op.guard(project, expected.0, &mut writes))
+            .map_err(|_| StoreError::Backend("missing sync operation".into()))?;
+        if !self.backend.atomic(guard,writes).await? {
+            return Err(StoreError::Conflict { project:project.into(),expected:expected.0 });
+        }
+        self.backend.after_write().await
+    }
+
+    async fn cache_identity(&self) -> Result<String> {
+        let rows = self.backend.query(stmt(
+            "SELECT identity_key FROM kg_cache_identity WHERE singleton = 1", vec![],
+        )).await?;
+        rows.first().and_then(|row| text_at(row, 0))
+            .ok_or_else(|| StoreError::Corrupt("missing cache identity".into()))
+    }
+
+    async fn read_version(&self, project: &str) -> Result<(i64, i64)> {
+        let rows = self.backend.query(stmt(
+            "SELECT p.revision, COALESCE(v.generation, 0) FROM projects p
+             LEFT JOIN read_versions v ON v.project = p.name WHERE p.name = ?",
+            vec![project.into()],
+        )).await?;
+        match rows.first().map(Vec::as_slice) {
+            Some([Val::Int(revision), Val::Int(generation)]) => Ok((*revision, *generation)),
+            None => Err(StoreError::ProjectNotFound(project.into())),
+            _ => Err(StoreError::Corrupt("read version".into())),
+        }
+    }
+
+    async fn home_graph(&self, project: &str) -> Result<crate::HomeGraph> {
+        let rows = self.backend.query(stmt(
+            "SELECT id, title, domain FROM nodes WHERE project = ?
+             UNION ALL SELECT id, NULL, NULL FROM edges WHERE project = ?",
+            vec![project.into(), project.into()],
+        )).await?;
+        let mut graph = crate::HomeGraph::default();
+        for row in rows {
+            let id = text_at(&row, 0).ok_or_else(|| StoreError::Corrupt("home id".into()))?;
+            if let Some(title) = text_at(&row, 1) {
+                graph.nodes.insert(id, crate::HomeNode { title, domain: text_at(&row, 2) });
+            } else {
+                graph.edges.insert(id);
+            }
+        }
+        Ok(graph)
+    }
+
     async fn load_graph(&self, project: &str) -> Result<(Graph, i64)> {
-        let p = self
-            .get_project(project)
-            .await?
+        // One statement pins a consistent snapshot and avoids four remote round trips.
+        let rows = self.backend.query(stmt(
+            "SELECT 0 AS kind, revision, NULL AS body, '' AS id FROM projects WHERE name = ?
+             UNION ALL SELECT 1, 0, body, id FROM nodes WHERE project = ?
+             UNION ALL SELECT 2, 0, body, id FROM edges WHERE project = ?
+             UNION ALL SELECT 3, 0, body, id FROM tasks WHERE project = ?
+             ORDER BY kind, id",
+            vec![project.into(); 4],
+        )).await?;
+        let mut rows = rows.into_iter();
+        let revision = rows.next().filter(|row| row[0].int() == Some(0))
+            .and_then(|row| row[1].int())
             .ok_or_else(|| StoreError::ProjectNotFound(project.into()))?;
-        let mut g = Graph::default();
-        for row in self
-            .backend
-            .query(stmt(
-                "SELECT body FROM nodes WHERE project = ? ORDER BY id",
-                vec![project.into()],
-            ))
-            .await?
-        {
-            g.nodes.push(from_json(&row[0], "node")?);
+        let mut graph = Graph::default();
+        for row in rows {
+            match row[0] {
+                Val::Int(1) => graph.nodes.push(from_json(&row[2], "node")?),
+                Val::Int(2) => graph.edges.push(from_json(&row[2], "edge")?),
+                Val::Int(3) => {
+                    let task: Task = from_json(&row[2], "task")?;
+                    graph.tasks.insert(task.id.clone(), task);
+                }
+                _ => return Err(StoreError::Corrupt("graph row".into())),
+            }
         }
-        for row in self
-            .backend
-            .query(stmt(
-                "SELECT body FROM edges WHERE project = ? ORDER BY id",
-                vec![project.into()],
-            ))
-            .await?
-        {
-            g.edges.push(from_json(&row[0], "edge")?);
+        Ok((graph, revision))
+    }
+
+    async fn graph_page(&self, project: &str, offset: usize) -> Result<GraphPage> {
+        // Rank lightweight columns first. An edge arrives with the later of its two endpoints.
+        let rows = self.backend.query(stmt(
+            "WITH args AS (SELECT CAST(? AS TEXT) AS project, CAST(? AS BIGINT) AS start_at),
+             endpoints AS (
+                 SELECT from_id AS id FROM edges WHERE project = (SELECT project FROM args)
+                 UNION ALL
+                 SELECT to_id FROM edges WHERE project = (SELECT project FROM args) AND to_id <> from_id
+             ), degrees AS (SELECT id, COUNT(*) AS degree FROM endpoints GROUP BY id),
+             scores AS (
+                 SELECT n.id,
+                        ROW_NUMBER() OVER (ORDER BY COALESCE(d.degree, 0) DESC, n.id) AS central,
+                        ROW_NUMBER() OVER (ORDER BY COALESCE(n.updated_at, n.created_at) DESC, n.id) AS recent
+                 FROM nodes n LEFT JOIN degrees d ON d.id = n.id
+                 WHERE n.project = (SELECT project FROM args)
+             ), ranked AS (
+                 SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN central <= 50 THEN 0
+                     WHEN recent <= 10 THEN 1 ELSE 2 END, central) AS position
+                 FROM scores
+             ), page AS (
+                 SELECT start_at, (SELECT COUNT(*) FROM scores) AS total,
+                     CASE WHEN start_at = 0 THEN
+                         (SELECT COUNT(*) FROM scores WHERE central <= 50 OR recent <= 10)
+                     ELSE start_at + 60 END AS end_at
+                 FROM args
+             )
+             SELECT 0 AS kind, p.revision AS revision, page.total AS total, NULL AS body, '' AS sort_id
+                 FROM projects p CROSS JOIN page WHERE p.name = (SELECT project FROM args)
+             UNION ALL
+             SELECT 1, 0, 0, n.body, n.id FROM ranked r
+                 JOIN nodes n ON n.id = r.id AND n.project = (SELECT project FROM args)
+                 CROSS JOIN page WHERE r.position > page.start_at AND r.position <= page.end_at
+             UNION ALL
+             SELECT 2, 0, 0, e.body, e.id FROM edges e
+                 LEFT JOIN ranked a ON a.id = e.from_id LEFT JOIN ranked b ON b.id = e.to_id
+                 CROSS JOIN page
+                 WHERE e.project = (SELECT project FROM args)
+                   AND ((a.position <= page.end_at AND b.position <= page.end_at
+                         AND (a.position > page.start_at OR b.position > page.start_at))
+                        OR (page.end_at >= page.total AND (a.id IS NULL OR b.id IS NULL)))
+             UNION ALL
+             SELECT 3, 0, 0, t.body, t.id FROM tasks t CROSS JOIN page
+                 WHERE t.project = (SELECT project FROM args) AND page.end_at >= page.total
+             ORDER BY kind, sort_id",
+            vec![project.into(), (offset as i64).into()],
+        )).await?;
+        let mut rows = rows.iter();
+        let meta = rows.next().filter(|r| matches!(r[0], Val::Int(0)))
+            .ok_or_else(|| StoreError::ProjectNotFound(project.into()))?;
+        let (Val::Int(revision), Val::Int(total)) = (&meta[1], &meta[2]) else {
+            return Err(StoreError::Corrupt("graph page metadata".into()));
+        };
+        let mut graph = Graph::default();
+        for row in rows {
+            match row[0] {
+                Val::Int(1) => graph.nodes.push(from_json(&row[3], "node")?),
+                Val::Int(2) => graph.edges.push(from_json(&row[3], "edge")?),
+                Val::Int(3) => {
+                    let task: Task = from_json(&row[3], "task")?;
+                    graph.tasks.insert(task.id.clone(), task);
+                }
+                _ => return Err(StoreError::Corrupt("graph page row".into())),
+            }
         }
-        for row in self
-            .backend
-            .query(stmt(
-                "SELECT body FROM tasks WHERE project = ? ORDER BY id",
-                vec![project.into()],
-            ))
-            .await?
-        {
-            let t: Task = from_json(&row[0], "task")?;
-            g.tasks.insert(t.id.clone(), t);
-        }
-        Ok((g, p.revision))
+        let loaded = offset + graph.nodes.len();
+        Ok(GraphPage {
+            graph, revision: *revision, total_nodes: *total as usize,
+            next_offset: (loaded < *total as usize).then_some(loaded),
+        })
+    }
+
+    async fn get_node(&self, project: &str, id: &str) -> Result<Option<Node>> {
+        self.backend.query(stmt("SELECT body FROM nodes WHERE project = ? AND id = ?", vec![project.into(), id.into()]))
+            .await?.first().map(|r| from_json(&r[0], "node")).transpose()
+    }
+
+    async fn get_edge(&self, project: &str, id: &str) -> Result<Option<Edge>> {
+        self.backend.query(stmt("SELECT body FROM edges WHERE project = ? AND id = ?", vec![project.into(), id.into()]))
+            .await?.first().map(|r| from_json(&r[0], "edge")).transpose()
+    }
+
+    async fn edges_between(&self, project: &str, from: &str, to: &str) -> Result<Vec<Edge>> {
+        self.backend.query(stmt("SELECT body FROM edges WHERE project = ? AND from_id = ? AND to_id = ? ORDER BY id", vec![project.into(), from.into(), to.into()]))
+            .await?.iter().map(|r| from_json(&r[0], "edge")).collect()
     }
 
     async fn commit(
@@ -511,6 +695,7 @@ impl<B: Backend> Store for SqlStore<B> {
             "UPDATE projects SET revision = revision + 1 WHERE name = ? AND revision = ?",
             vec![project.into(), Val::Int(expected)],
         );
+        let guard = crate::SYNC_WRITE.try_with(|op| op.guard(project, expected, &mut stmts)).unwrap_or(guard);
         if !self.backend.atomic(guard, stmts).await? {
             if self.get_project(project).await?.is_none() {
                 return Err(StoreError::ProjectNotFound(project.into()));
@@ -818,5 +1003,73 @@ impl<B: Backend> Store for SqlStore<B> {
                 updated_at: text_at(r, 3).unwrap_or_default(),
             })
             .collect())
+    }
+
+    async fn current_documents(&self, project: &str, kind: &str) -> Result<Vec<Document>> {
+        let rows = self.backend.query(stmt(
+            "SELECT kind, id, content_type, updated_at, body FROM documents WHERE project = ? AND kind = ? AND replace(id, '/historico/', '') = id AND replace(id, '/.historico/', '') = id AND substr(id, 1, 17) <> 'canvas/.revisoes/' ORDER BY id",
+            vec![project.into(), kind.into()],
+        )).await?;
+        Ok(rows.iter().map(|r| Document {
+            meta: DocumentMeta {
+                kind: text_at(r, 0).unwrap_or_default(),
+                id: text_at(r, 1).unwrap_or_default(),
+                content_type: text_at(r, 2).unwrap_or_default(),
+                updated_at: text_at(r, 3).unwrap_or_default(),
+            },
+            body: text_at(r, 4).unwrap_or_default(),
+        }).collect())
+    }
+}
+
+#[cfg(all(test, feature = "turso"))]
+mod graph_page_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn seed_prioritizes_degree_and_recency_then_pages_edges_once() {
+        let store = crate::open("sqlite::memory:", Default::default()).await.unwrap();
+        let schema = Schema::default();
+        store.create_project("test", None, &schema).await.unwrap();
+        let now = time::parse("2026-01-01").unwrap();
+        let cycle = kg_core::lifecycle::new_cycle(&schema, now);
+        let ids: Vec<_> = (0..125).map(|i| format!("concept:node-{i:03}")).collect();
+        let mut changes = ChangeSet::default();
+        for (i, id) in ids.iter().enumerate() {
+            let mut node: Node = serde_json::from_value(serde_json::json!({
+                "id": id, "type": "concept", "title": id, "summary": id, "cycle": cycle,
+            })).unwrap();
+            if (110..120).contains(&i) {
+                node.provenance.updated_at = Some(time::parse("2026-01-02").unwrap());
+            }
+            changes.upsert_nodes.push(node);
+        }
+        for (from, to) in [(80, 81), (80, 82), (109, 124)] {
+            changes.upsert_edges.push(serde_json::from_value(serde_json::json!({
+                "id": kg_core::edge_id(&ids[from], "depends-on", &ids[to]),
+                "from": ids[from], "to": ids[to], "type": "depends-on",
+                "description": "link", "proximity": 0.5, "cycle": cycle,
+            })).unwrap());
+        }
+        store.commit("test", 0, &changes, &[]).await.unwrap();
+        let seed = store.graph_page("test", 0).await.unwrap();
+        assert_eq!((seed.revision, seed.total_nodes, seed.next_offset), (1, 125, Some(60)));
+        assert!(seed.graph.node(&ids[80]).is_some());
+        assert!(ids[110..120].iter().all(|id| seed.graph.node(id).is_some()));
+        let mut nodes = seed.graph.nodes;
+        let mut edges = seed.graph.edges;
+        let second = store.graph_page("test", 60).await.unwrap();
+        assert_eq!((second.graph.nodes.len(), second.next_offset), (60, Some(120)));
+        nodes.extend(second.graph.nodes);
+        edges.extend(second.graph.edges);
+        let last = store.graph_page("test", 120).await.unwrap();
+        assert_eq!((last.graph.nodes.len(), last.next_offset), (5, None));
+        nodes.extend(last.graph.nodes);
+        edges.extend(last.graph.edges);
+        nodes.sort_by(|a, b| a.id.cmp(&b.id));
+        edges.sort_by(|a, b| a.id.cmp(&b.id));
+        let (full, _) = store.load_graph("test").await.unwrap();
+        assert_eq!(nodes, full.nodes);
+        assert_eq!(edges, full.edges);
     }
 }
