@@ -268,10 +268,9 @@ select.projeto {
   display: flex;
   gap: 2px;
   margin-left: auto;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.menu a {
+.menu :is(a, summary),
+.nav-destinos a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -282,44 +281,67 @@ select.projeto {
   font-size: 13px;
   white-space: nowrap;
 }
-.menu a:hover {
+.menu :is(a, summary):hover,
+.nav-destinos a:hover {
   background: var(--sup-2);
   color: var(--texto);
   text-decoration: none;
 }
-.menu a[aria-current="page"] {
+.menu a[aria-current="page"],
+.menu [data-current] > summary,
+.nav-destinos a[aria-current="page"] {
   background: color-mix(in srgb, var(--azul) 14%, var(--sup-2));
   color: var(--texto);
 }
-.menu a[aria-current="page"] .ico {
+.menu a[aria-current="page"] .ico,
+.menu [data-current] > summary .ico {
   color: var(--cyan);
 }
-/* paisagem do celular (844 px): o nome da marca e os rótulos dos itens inativos cedem lugar ao menu */
+.menu .nav-grupo {
+  position: relative;
+}
+.menu summary {
+  cursor: pointer;
+  list-style: none;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.nav-destinos {
+  display: grid;
+  gap: 2px;
+}
+.menu .nav-destinos {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  min-width: max-content;
+  padding: 4px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio);
+  background: var(--sup-1);
+}
+.folha .nav-destinos a {
+  min-height: 44px;
+}
+/* Em telas intermediárias, encurte a marca, nunca os nomes dos destinos. */
 @media (min-width: 768px) and (max-width: 1099px) {
-  .marca-txt > strong {
+  .topo:has(.menu) .marca-txt > strong,
+  .topo:has(.menu) .marca-txt small > a {
     display: none;
   }
-  .menu a:not([aria-current]) .rot {
-    display: none;
+  .topo:has(.menu) {
+    gap: 8px;
   }
-  .menu a {
-    padding: 0 10px;
+  .menu :is(a, summary) {
+    padding-inline: 7px;
+  }
+  .topo:has(.menu) select.projeto {
+    max-width: min(18vw, 140px);
   }
 }
 .topo > button.icone:last-child {
   flex: none;
-}
-.menu {
-  min-width: 0;
-}
-/* telas extras do port: só ícone até haver largura para o rótulo */
-@media (max-width: 1279px) {
-  .menu a.extra .rot {
-    display: none;
-  }
-  .menu a.extra {
-    padding: 0 8px;
-  }
 }
 .topo > button.icone:last-child {
   margin-left: 4px;
@@ -419,6 +441,9 @@ main {
   .tela-graph > .topo {
     display: none;
   }
+  .tela-canvas main {
+    overflow-wrap: anywhere;
+  }
   .nav-movel {
     display: flex;
     position: fixed;
@@ -447,14 +472,19 @@ main {
     font-size: 11px;
     text-decoration: none;
   }
+  .nav-movel .nav-grupo {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
   .nav-movel .ico {
     width: 20px;
     height: 20px;
   }
-  .nav-movel :is(a[aria-current], button[aria-current]) {
+  .nav-movel :is(a[aria-current], button[data-current]) {
     color: var(--texto);
   }
-  .nav-movel :is(a[aria-current], button[aria-current]) .ico {
+  .nav-movel :is(a[aria-current], button[data-current]) .ico {
     color: var(--cyan);
   }
   /* alvos de toque e sem zoom automático do iOS */
@@ -478,14 +508,14 @@ main {
   button,
   .botao,
   .chip-filtro,
-  .menu a,
+  .menu :is(a, summary),
   [role="tab"] {
     min-height: 44px;
   }
   select.projeto {
     min-height: 44px;
   }
-  .menu a,
+  .menu :is(a, summary),
   .topo > button.icone,
   .marca > a {
     min-width: 44px;

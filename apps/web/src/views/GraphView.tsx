@@ -11,7 +11,7 @@ import { nodeId, relationType } from "../canvas/ids";
 import { announce, Async, writeClipboard } from "../components/ui";
 import { useApi, useQuery } from "../data";
 import { statusLabel, T, typeLabel } from "../i18n";
-import { closeSheet, isMobile, openSheet, useMobile } from "../layers";
+import { closeSheet, isMobile, openSheet, useMedia, useMobile } from "../layers";
 import { currentRoute, href, navigate, setParams, useRoute } from "../router";
 import { useTheme } from "../theme";
 import { buildCommands, type CommandContext, isEditable } from "./graph/commands";
@@ -203,7 +203,15 @@ function GraphScreen({
   const openCanvasEntry = canvases.find((c) => c.id === state.canvas);
 
   // preferências do navegador
-  const [panels] = usePref<Panels>("paineis", DEFAULT_PANELS);
+  const [desktopPanels] = usePref<Panels>("paineis", DEFAULT_PANELS);
+  const compact = useMedia("(min-width: 768px) and (max-width: 1099px)");
+  const [compactPanel, setCompactPanel] = useState<"side" | "inspector" | null>(() => state.sel || state.canvas ? "inspector" : "side");
+  const [layoutFocused, setLayoutFocused] = useState(false);
+  const panels = {
+    ...desktopPanels,
+    sideCollapsed: layoutFocused || (compact ? compactPanel !== "side" : desktopPanels.sideCollapsed),
+    inspectorCollapsed: layoutFocused || (compact ? compactPanel !== "inspector" : desktopPanels.inspectorCollapsed),
+  };
   const [edgeStyle, setEdgeStyle] = usePref<EdgeStyle>("tracado", "automatico");
   const [reducedMotion, setReducedMotion] = usePref<boolean>("movimento-reduzido", prefersReducedMotion());
   const [minimap, setMinimap] = usePref<boolean>("minimapa", true);
@@ -530,6 +538,7 @@ function GraphScreen({
         { push: true },
       );
       announceMode("impacto");
+      if (compact) setPanels({ inspectorCollapsed: false });
     };
     const path = (id: string) => {
       updateState(
@@ -543,6 +552,7 @@ function GraphScreen({
       );
       announceMode("caminhos");
       if (mobile) openSheet("details", null, "half");
+      else if (compact) setPanels({ inspectorCollapsed: false });
     };
     const focus = (id: string) => {
       selectId(id, { center: false });
@@ -565,7 +575,19 @@ function GraphScreen({
       updateState((s) => {
         s.collapsedGroups = s.collapsedGroups.includes(gid) ? s.collapsedGroups.filter((g) => g !== gid) : [...s.collapsedGroups, gid];
       });
-    const setPanels = (p: Partial<Panels>) => writePref("paineis", { ...readPref("paineis", DEFAULT_PANELS), ...p });
+    const setPanels = (p: Partial<Panels>) => {
+      if (p.sideCollapsed === false || p.inspectorCollapsed === false) setLayoutFocused(false);
+      if (compact) {
+        setCompactPanel((current) => {
+          if (p.sideCollapsed === false) return "side";
+          if (p.inspectorCollapsed === false) return "inspector";
+          if ((current === "side" && p.sideCollapsed) || (current === "inspector" && p.inspectorCollapsed)) return null;
+          return current;
+        });
+      } else {
+        writePref("paineis", { ...readPref("paineis", DEFAULT_PANELS), ...p });
+      }
+    };
     const canvasList = () => {
       if (mobile) openSheet("canvas", null, "full");
       else {
@@ -672,11 +694,11 @@ function GraphScreen({
       clearFilters: () => updateState(clearFilters),
       toggleSide: () => {
         if (mobile) openSheet("filters", null, "full");
-        else setPanels({ sideCollapsed: !readPref("paineis", DEFAULT_PANELS).sideCollapsed });
+        else setPanels({ sideCollapsed: !panels.sideCollapsed });
       },
       toggleInspector: () => {
         if (mobile) openSheet("details", null, "half");
-        else setPanels({ inspectorCollapsed: !readPref("paineis", DEFAULT_PANELS).inspectorCollapsed });
+        else setPanels({ inspectorCollapsed: !panels.inspectorCollapsed });
       },
       toggleMinimap: () => setMinimap(!readPref("minimapa", true)),
       chooseTheme: () => (document.querySelector(`button[aria-haspopup="dialog"][aria-label="${T.app.themeLabel}"]`) as HTMLButtonElement | null)?.click(),
@@ -821,6 +843,7 @@ function GraphScreen({
       saveStep(id, step);
       if (openTarget) requestAnimationFrame(() => a.trailStep(step));
       else if (mobile) openSheet("canvas", null, "full");
+      else if (compact) setPanels({ inspectorCollapsed: false });
     };
     a.trailStep = (n) => {
       const s0 = parseState(currentRoute().query);
@@ -844,6 +867,7 @@ function GraphScreen({
           { push: true },
         );
         if (mobile) openSheet("canvas", null, "full");
+        else if (compact) setPanels({ inspectorCollapsed: false });
       } else if (p.no) {
         const target = resolve(p.no);
         pending.current = { center: true, pulse: true };
@@ -863,7 +887,7 @@ function GraphScreen({
       if (s0.trail) a.openCanvas(s0.trail);
     };
     return a;
-  }, [idx, view, resolve, mobile, engine, canvases, canvasNodes, project, setEdgeStyle, setReducedMotion, setMinimap, search, changes, trailSteps]);
+  }, [idx, view, resolve, mobile, compact, panels.sideCollapsed, panels.inspectorCollapsed, engine, canvases, canvasNodes, project, setEdgeStyle, setReducedMotion, setMinimap, search, changes, trailSteps]);
 
   // ---------------------------------------------------------------- comandos e eventos do motor
 
@@ -934,9 +958,15 @@ function GraphScreen({
         }
         if (e.key === "Enter") {
           e.preventDefault();
-          if (mobile) openSheet("details", null, "half");
-          const tab = document.querySelector<HTMLElement>("#grafo-inspector [role=tab][aria-selected=true]") ?? document.getElementById("grafo-inspector");
-          tab?.focus();
+          if (mobile) {
+            openSheet("details", box.current, "half");
+          } else {
+            if (panels.inspectorCollapsed) actions.setPanels({ inspectorCollapsed: false });
+            requestAnimationFrame(() => {
+              const tab = document.querySelector<HTMLElement>("#grafo-inspector [role=tab][aria-selected=true]") ?? document.getElementById("grafo-inspector");
+              tab?.focus();
+            });
+          }
           return;
         }
       }
@@ -972,6 +1002,8 @@ function GraphScreen({
     cmdCtx,
     actions,
     panels,
+    layoutFocused,
+    toggleLayoutFocus: () => setLayoutFocused((focused) => !focused),
     edgeStyle,
     reducedMotion,
     minimap,

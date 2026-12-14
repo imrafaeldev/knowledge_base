@@ -1,21 +1,20 @@
 import { SyncCenter } from "./SyncCenter";
 // Casca de todas as telas: "ir ao conteúdo", cabeçalho (marca, projeto, menu, tema), aviso de conexão, conteúdo,
 // barra inferior do celular e região de anúncios. As telas só desenham o miolo (`children`).
-// Celular (< 768 px): o menu vira a barra inferior; no grafo ela abre as folhas Explorar, Detalhes e Canvas.
-import { type ReactNode, useEffect, useRef } from "react";
+// Celular (< 768 px): os destinos do projeto ficam na barra inferior.
+import { type MouseEventHandler, type ReactNode, useEffect, useRef } from "react";
 import { invalidate, useApi } from "../data";
 import { T, when } from "../i18n";
 import { closeSheet, openSheet, resetLayers, useSheet } from "../layers";
 import { connectionNotice, resetConnection, useConnection } from "../offline";
 import { href, navigate, projectsHref, rememberProject, type Route } from "../router";
-import { MENU, MENU_EXTRA, MOBILE_NAV, MOBILE_NAV_OF, type NavItem, SCREENS, type ScreenDef } from "../screens";
+import { PROJECT_NAV, PROJECT_NAV_GROUPS, SCREENS, type ScreenDef } from "../screens";
 import { Icon } from "./Icon";
 import { ThemeButton } from "./ThemePicker";
-import { Announcer, announce, MAIN_ID, SkipLink } from "./ui";
+import { Announcer, announce, MAIN_ID, Sheet, SkipLink } from "./ui";
 
 export function Shell({ route, screen, children, onLogout }: { route: Route; screen?: ScreenDef; children: ReactNode; onLogout?: () => void }) {
   const project = route.project;
-  const section = screen ? (screen.section ?? screen.id) : route.view;
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
 
@@ -51,25 +50,7 @@ export function Shell({ route, screen, children, onLogout }: { route: Route; scr
             </small>
           </div>
         </div>
-        {project && (
-          <nav className="menu" aria-label={T.app.sections}>
-            {[...MENU, ...MENU_EXTRA].map((id) => {
-              const s = SCREENS[id];
-              return (
-                <a
-                  key={id}
-                  href={href(project, id)}
-                  className={MENU_EXTRA.includes(id) ? "extra" : undefined}
-                  aria-current={section === id ? "page" : undefined}
-                  title={s.label}
-                >
-                  <Icon name={s.icon} />
-                  <span className="rot">{s.label}</span>
-                </a>
-              );
-            })}
-          </nav>
-        )}
+        {project && <ProjectNav key={place} project={project} section={route.view} />}
         {project && <SyncCenter key={project} project={project} />}
         <ThemeButton />
         {onLogout && <button type="button" className="kg-auth-logout" onClick={async () => {
@@ -81,7 +62,7 @@ export function Shell({ route, screen, children, onLogout }: { route: Route; scr
       <main id={MAIN_ID} ref={main} tabIndex={-1}>
         {children}
       </main>
-      {project && <MobileNav project={project} screen={screen} section={section} />}
+      {project && <ProjectNav project={project} section={route.view} mobile />}
       <Announcer />
     </div>
   );
@@ -107,43 +88,51 @@ function ProjectPicker({ route }: { route: Route }) {
   );
 }
 
-function MobileNav({ project, screen, section }: { project: string; screen?: ScreenDef; section: string }) {
+function ProjectNav({ project, section, mobile = false }: { project: string; section: string; mobile?: boolean }) {
   const sheet = useSheet();
-  const items: NavItem[] = (screen && MOBILE_NAV_OF[screen.id]) ?? MOBILE_NAV;
+  const link = (id: string, onClick?: MouseEventHandler<HTMLAnchorElement>, label = SCREENS[id].label) => (
+    <a key={id} href={href(project, id)} aria-current={section === id ? "page" : undefined} onClick={onClick}>
+      <Icon name={SCREENS[id].icon} />
+      <span>{label}</span>
+    </a>
+  );
   return (
-    <nav className="nav-movel" aria-label={T.app.mobileNav}>
-      {items.map((item) => {
-        if ("sheet" in item) {
-          if (!sheet.available.includes(item.sheet)) return null;
-          const open = sheet.open === item.sheet;
-          return (
-            <button
-              key={item.sheet}
-              type="button"
-              aria-expanded={open}
-              aria-current={open ? "true" : undefined}
-              onClick={(e) => (open && item.sheet !== "details" ? closeSheet() : openSheet(item.sheet, e.currentTarget))}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          );
-        }
-        const s = SCREENS[item.screen];
-        // na própria tela com folhas, o item da tela fecha a folha aberta e volta a ela
-        if (item.screen === screen?.id && MOBILE_NAV_OF[item.screen]) {
-          return (
-            <button key={s.id} type="button" aria-current={sheet.open ? undefined : "true"} onClick={() => closeSheet()}>
-              <Icon name={s.icon} />
-              <span>{s.label}</span>
-            </button>
-          );
-        }
+    <nav className={mobile ? "nav-movel" : "menu"} aria-label={mobile ? T.app.mobileNav : T.app.sections}>
+      {PROJECT_NAV.map((id) => link(id, undefined, id === "graph" ? T.nav.explore : undefined))}
+      {PROJECT_NAV_GROUPS.map((group) => {
+        const active = group.screens.includes(section) || undefined;
+        const label = <><Icon name={group.icon} /><span>{group.label}</span></>;
+        const links = (onClick: MouseEventHandler<HTMLAnchorElement>) => (
+          <div className="nav-destinos">
+            {group.screens.map((id) => link(id, onClick))}
+            {group.id === "nav-more" && <a href={projectsHref} onClick={onClick}><Icon name="mapa" />{T.app.allProjectsLabel}</a>}
+          </div>
+        );
         return (
-          <a key={s.id} href={href(project, s.id)} aria-current={section === s.id ? "page" : undefined}>
-            <Icon name={s.icon} />
-            <span>{s.label}</span>
-          </a>
+          mobile ? (
+            <div key={group.id} className="nav-grupo">
+              <button type="button" data-current={active} aria-haspopup="dialog" aria-expanded={sheet.open === group.id}
+                onClick={(e) => openSheet(group.id, e.currentTarget)}>{label}</button>
+              <Sheet id={group.id} title={group.label}>{links((event) => {
+                if (event.currentTarget.hash === location.hash) closeSheet();
+              })}</Sheet>
+            </div>
+          ) : (
+            <details key={group.id} name="projeto-navegacao" className="nav-grupo" data-current={active}
+              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape" || !e.currentTarget.open) return;
+                e.stopPropagation();
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector("summary")?.focus();
+              }}>
+              <summary>{label}</summary>
+              {links((event) => {
+                const group = event.currentTarget.closest("details");
+                if (group) group.open = false;
+              })}
+            </details>
+          )
         );
       })}
     </nav>

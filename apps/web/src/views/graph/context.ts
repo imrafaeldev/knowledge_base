@@ -79,6 +79,8 @@ export interface GraphCtx {
   cmdCtx: CommandContext;
   actions: ScreenActions;
   panels: Panels;
+  layoutFocused: boolean;
+  toggleLayoutFocus: () => void;
   edgeStyle: EdgeStyle;
   reducedMotion: boolean;
   minimap: boolean;

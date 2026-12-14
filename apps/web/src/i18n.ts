@@ -47,6 +47,8 @@ export const T = {
     config: "Configuração",
     explore: "Explorar",
     details: "Detalhes",
+    work: "Trabalho",
+    more: "Mais",
   },
   connection: {
     offline: "Sem rede.",
@@ -178,6 +180,8 @@ export const T = {
     weekdays: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"],
   },
   graph: {
+    filtersButton: "Filtros",
+    layoutFocus: "Modo foco",
     loading: "Carregando o grafo…",
     batchLoading: (loaded: number, total: number) => `Carregando nós: ${fmt(loaded)} de ${fmt(total)}`,
     batchRetry: "Tentar carregar o próximo lote",

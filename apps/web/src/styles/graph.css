@@ -36,6 +36,10 @@
   border-bottom: 1px solid var(--borda);
   min-width: 0;
 }
+.grafo-barra button[aria-pressed="true"] {
+  background: var(--acento-fundo);
+  border-color: var(--acento);
+}
 .grafo-barra .busca {
   position: relative;
   flex: 1;
@@ -169,6 +173,7 @@ kbd {
   grid-area: lateral;
   position: relative;
   min-height: 0;
+  min-width: 0;
   overflow: auto;
   background: var(--sup-1);
   border-right: 1px solid var(--borda);
@@ -178,6 +183,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow-wrap: anywhere;
 }
 .lateral-corpo h2 {
   font-size: 12px;
@@ -445,7 +451,7 @@ input.switch:focus-visible {
   touch-action: none;
 }
 .alca-right {
-  right: -4px;
+  right: 0;
 }
 .alca-left {
   left: -4px;
@@ -1216,6 +1222,10 @@ input.switch:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.filtros-movel {
+  flex: none;
+  padding-inline: 8px;
+}
 
 @media (max-width: 767px) {
   .grafo,
@@ -1230,6 +1240,14 @@ input.switch:focus-visible {
   .grafo-barra {
     padding: calc(4px + env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
     gap: 4px;
+  }
+  .grafo-barra:has(.mudancas-ctl select) {
+    flex-wrap: wrap;
+  }
+  .mudancas-ctl:has(select) {
+    order: 1;
+    flex-basis: 100%;
+    flex-wrap: wrap;
   }
   .chips-filtros {
     flex-wrap: nowrap;
@@ -1290,11 +1308,29 @@ input.switch:focus-visible {
     padding: 0;
   }
 }
-/* janela estreita (D19 do viewer): a barra lateral e o inspector viram gavetas sobre o grafo, que fica com a largura toda */
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1099px) {
   .grafo-estat {
     display: none;
   }
+  .grafo-lateral .alca,
+  .grafo-inspector .alca {
+    display: none;
+  }
+  .inspector .abas {
+    flex-wrap: wrap;
+  }
+}
+/* Um painel de até 340px deixa pelo menos 560px para o palco a partir de 900px. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .grafo.com-lateral {
+    grid-template-columns: min(var(--lf), 340px) minmax(0, 1fr) 0;
+  }
+  .grafo.com-inspector {
+    grid-template-columns: 0 minmax(0, 1fr) min(var(--lp), 340px);
+  }
+}
+/* Abaixo disso, uma única gaveta cobre parte do palco em vez de comprimi-lo. */
+@media (min-width: 768px) and (max-width: 899px) {
   .grafo,
   .grafo.com-lateral,
   .grafo.com-inspector,

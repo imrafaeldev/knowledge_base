@@ -1,7 +1,7 @@
 // Registro das telas: rota → componente, rótulo, ícone e lugar nos menus. Para criar uma tela nova:
 // 1. o componente em `views/<Area>.tsx`, recebendo `ScreenProps` (projeto, `arg` da rota e a rota inteira);
 // 2. uma entrada em `SCREENS` (o id é o segmento da URL: `#/p/<projeto>/<id>[/<arg>]`) e o rótulo em `T.nav`;
-// 3. se for entrada de menu, o id em `MENU` (desktop) e, se couber, em `MOBILE_NAV`.
+// 3. se for entrada de menu, o id em `PROJECT_NAV` ou em um grupo de `PROJECT_NAV_GROUPS`.
 // Estado da tela na URL: `useUrlParam`/`useUrlList` (router.ts). Dados: `useApi`/`useQuery` (data.ts).
 import type { ReactNode } from "react";
 import type { IconName } from "./components/Icon";
@@ -28,8 +28,6 @@ export interface ScreenDef {
   id: string;
   label: string;
   icon: IconName;
-  /** item de menu que fica marcado nesta tela (padrão: o próprio id) */
-  section?: string;
   /** tela de altura cheia, sem rolagem da página (grafo) */
   fullHeight?: boolean;
   render: (p: ScreenProps) => ReactNode;
@@ -58,7 +56,6 @@ export const SCREENS: Record<string, ScreenDef> = Object.fromEntries(
       id: "specs",
       label: T.nav.specs,
       icon: "camadas",
-      section: "changes",
       render: (p) => (p.arg ? <SpecPage key={p.arg} project={p.project} capability={p.arg} /> : <SpecsIndex project={p.project} />),
     }),
     screen({ id: "roadmap", label: T.nav.roadmap, icon: "rota", render: (p) => <RoadmapView project={p.project} /> }),
@@ -74,25 +71,8 @@ export const SCREENS: Record<string, ScreenDef> = Object.fromEntries(
   ].map((s) => [s.id, s]),
 );
 
-/** Menu do cabeçalho: o do viewer (Início, Grafo, Buscar, Tarefas, Changes, Roadmap) e as telas extras do port. */
-export const MENU = ["home", "graph", "search", "tasks", "changes", "roadmap"];
-export const MENU_EXTRA = ["canvas", "pending", "journal", "config"];
-
-/** Item da barra inferior do celular: uma tela, ou uma folha da tela atual (layers.ts). */
-export type NavItem = { screen: string } | { sheet: string; label: string; icon: IconName };
-
-/** Barra inferior das telas (inicio.html): Início, Grafo, Buscar, Changes, Roadmap, Tarefas. */
-export const MOBILE_NAV: NavItem[] = ["home", "graph", "search", "changes", "roadmap", "tasks"].map((screen) => ({ screen }));
-
-/** Barra inferior própria de uma tela (movel.js no grafo: as folhas Explorar, Detalhes e Canvas). */
-export const MOBILE_NAV_OF: Record<string, NavItem[]> = {
-  graph: [
-    { screen: "home" },
-    { screen: "graph" },
-    { sheet: "filters", label: T.nav.explore, icon: "filtro" },
-    { sheet: "details", label: T.nav.details, icon: "painel" },
-    { sheet: "canvas", label: T.nav.canvas, icon: "documento" },
-    { screen: "tasks" },
-    { screen: "changes" },
-  ],
-};
+export const PROJECT_NAV = ["home", "graph", "search"];
+export const PROJECT_NAV_GROUPS = [
+  { id: "nav-work", label: T.nav.work, icon: "confere", screens: ["tasks", "changes", "specs", "roadmap"] },
+  { id: "nav-more", label: T.nav.more, icon: "reticencias", screens: ["canvas", "pending", "journal", "config"] },
+] satisfies { id: string; label: string; icon: IconName; screens: string[] }[];

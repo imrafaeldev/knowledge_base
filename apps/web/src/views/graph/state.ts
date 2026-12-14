@@ -274,9 +274,7 @@ export interface Panels {
 }
 
 export const PANEL_LIMITS = { side: [180, 480], inspector: [280, 640], canvas: [420, 960] } as const;
-/** Janela estreita (< 1024 px, ex.: iPad em pé, celular em paisagem de 844 px): os painéis são gavetas e começam recolhidos. */
-const NARROW = typeof matchMedia === "function" && matchMedia("(max-width: 1023px)").matches;
-export const DEFAULT_PANELS: Panels = { side: 264, inspector: 380, canvas: 560, sideCollapsed: NARROW, inspectorCollapsed: NARROW };
+export const DEFAULT_PANELS: Panels = { side: 264, inspector: 380, canvas: 560, sideCollapsed: false, inspectorCollapsed: false };
 
 export type EdgeStyle = "automatico" | "retas" | "suaves" | "curvas";
 export const EDGE_STYLES: EdgeStyle[] = ["automatico", "retas", "suaves", "curvas"];

@@ -4,7 +4,7 @@
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { ago, T, typeLabel, when } from "../../i18n";
-import { openSheet } from "../../layers";
+import { openSheet, useSheet } from "../../layers";
 import { useGraph } from "./context";
 import { hiddenReason, shortLabel } from "./model";
 import { validPeriod } from "./state";
@@ -13,18 +13,22 @@ const PERIODS = ["24h", "7d", "30d"];
 
 export function GraphHeader({ searchInput, progress }: { searchInput: RefObject<HTMLInputElement | null>; progress: ReactNode }) {
   const g = useGraph();
-  const { state, actions, idx, view, mobile, panels } = g;
+  const { state, actions, idx, view, mobile, panels, layoutFocused, toggleLayoutFocus } = g;
+  const { open } = useSheet();
+  const hasPreview = idx.nodes.has(state.sel) || view.groups.has(state.sel);
   return (
     <div className="grafo-barra" role="toolbar" aria-label={T.graph.toolbar}>
       <button
         type="button"
-        className="icone fantasma"
-        aria-label={T.graph.toggleSide}
-        title={T.graph.toggleSideTitle}
-        aria-expanded={mobile ? undefined : !panels.sideCollapsed}
+        className={mobile ? "fantasma filtros-movel" : "icone fantasma"}
+        aria-label={mobile ? T.graph.filtersButton : T.graph.toggleSide}
+        title={mobile ? undefined : T.graph.toggleSideTitle}
+        aria-expanded={mobile ? open === "filters" : !panels.sideCollapsed}
+        aria-haspopup={mobile ? "dialog" : undefined}
         onClick={(e) => (mobile ? openSheet("filters", e.currentTarget) : actions.toggleSide())}
       >
-        <Icon name="menu" />
+        <Icon name={mobile ? "filtro" : "menu"} />
+        {mobile && <span>{T.graph.filtersButton}</span>}
       </button>
       {mobile ? (
         <button type="button" className="fantasma busca-movel" onClick={() => actions.openPalette()} aria-label={T.graph.mobileSearch}>
@@ -47,16 +51,25 @@ export function GraphHeader({ searchInput, progress }: { searchInput: RefObject<
           <Icon name="ajuda" />
         </button>
       )}
-      <button
-        type="button"
-        className="icone fantasma"
-        aria-label={T.graph.toggleInspector}
-        title={T.graph.toggleInspectorTitle}
-        aria-expanded={mobile ? undefined : !panels.inspectorCollapsed}
-        onClick={(e) => (mobile ? openSheet("details", e.currentTarget, state.sel ? "half" : "full") : actions.toggleInspector())}
-      >
-        <Icon name="painel" />
-      </button>
+      {!mobile && (
+        <button type="button" className="icone fantasma" aria-label={T.graph.layoutFocus} title={T.graph.layoutFocus}
+          aria-pressed={layoutFocused} onClick={toggleLayoutFocus}>
+          <Icon name="expandir" />
+        </button>
+      )}
+      {(!mobile || !hasPreview) && (
+        <button
+          type="button"
+          className="icone fantasma"
+          aria-label={mobile ? T.graph.details : T.graph.toggleInspector}
+          title={mobile ? T.graph.details : T.graph.toggleInspectorTitle}
+          aria-expanded={mobile ? open === "details" : !panels.inspectorCollapsed}
+          aria-haspopup={mobile ? "dialog" : undefined}
+          onClick={(e) => (mobile ? openSheet("details", e.currentTarget, state.sel ? "half" : "full") : actions.toggleInspector())}
+        >
+          <Icon name="painel" />
+        </button>
+      )}
     </div>
   );
 }
